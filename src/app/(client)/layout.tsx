@@ -13,15 +13,15 @@ import { Toaster } from "sonner";
 const inter = Inter({ subsets: ["latin"] });
 
 const metadata = {
-  title: "FoloUp",
+  title: "JOBSTACLE",
   description: " AI-powered Interviews",
   openGraph: {
-    title: "FoloUp",
+    title: "JOBSTACLE",
     description: "AI-powered Interviews",
-    siteName: "FoloUp",
+    siteName: "JOBSTACLE",
     images: [
       {
-        url: "/foloup.png",
+        url: "/FoloUp.png",
         width: 800,
         height: 600,
       },

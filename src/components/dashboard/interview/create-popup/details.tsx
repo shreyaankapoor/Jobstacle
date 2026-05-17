@@ -76,7 +76,14 @@ function DetailsPopup({
 
     const generatedQuestions = (await axios.post("/api/generate-interview-questions", data)) as any;
 
-    const generatedQuestionsResponse = JSON.parse(generatedQuestions?.data?.response);
+    const rawResponse = generatedQuestions?.data?.response;
+
+  const cleanResponse = rawResponse
+    ?.replace(/```json/g, "")
+    ?.replace(/```/g, "")
+    ?.trim();
+
+const generatedQuestionsResponse = JSON.parse(cleanResponse);
 
     const updatedQuestions = generatedQuestionsResponse.questions.map((question: Question) => ({
       id: uuidv4(),

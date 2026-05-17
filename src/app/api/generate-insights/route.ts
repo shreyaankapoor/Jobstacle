@@ -3,7 +3,7 @@ import { SYSTEM_PROMPT, createUserPrompt } from "@/lib/prompts/generate-insights
 import { InterviewService } from "@/services/interviews.service";
 import { ResponseService } from "@/services/responses.service";
 import { NextResponse } from "next/server";
-import { OpenAI } from "openai";
+import aiClient from "@/lib/aiClient";
 
 export async function POST(req: Request) {
   logger.info("generate-insights request received");
@@ -19,11 +19,7 @@ export async function POST(req: Request) {
     }
   }
 
-  const openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-    maxRetries: 5,
-    dangerouslyAllowBrowser: true,
-  });
+  const openai = aiClient;
 
   try {
     const prompt = createUserPrompt(
@@ -66,8 +62,11 @@ export async function POST(req: Request) {
       { status: 200 },
     );
   } catch (error) {
-    logger.error("Error generating insights");
+    logger.error("Error generating insights", error);
 
-    return NextResponse.json({ error: "internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { error: "internal server error", detail: String((error as any)?.message ?? error) },
+      { status: 500 },
+    );
   }
 }

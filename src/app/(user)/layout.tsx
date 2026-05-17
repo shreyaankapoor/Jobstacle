@@ -9,15 +9,15 @@ const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
-  title: "FoloUp",
+  title: "JOBSTACLE",
   description: "AI powered Interviews",
   openGraph: {
-    title: "FoloUp",
+    title: "JOBSTACLE",
     description: "AI-powered Interviews",
-    siteName: "FoloUp",
+    siteName: "JOBSTACLE",
     images: [
       {
-        url: "/foloup.png",
+        url: "/FoloUp.png",
         width: 800,
         height: 600,
       },

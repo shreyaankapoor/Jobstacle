@@ -4,7 +4,7 @@ import {
   getCommunicationAnalysisPrompt,
 } from "@/lib/prompts/communication-analysis";
 import { NextResponse } from "next/server";
-import { OpenAI } from "openai";
+import aiClient from "@/lib/aiClient";
 
 export async function POST(req: Request) {
   logger.info("analyze-communication request received");
@@ -17,11 +17,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Transcript is required" }, { status: 400 });
     }
 
-    const openai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-      maxRetries: 5,
-      dangerouslyAllowBrowser: true,
-    });
+    const openai = aiClient;
 
     const completion = await openai.chat.completions.create({
       model: "gpt-4o",
@@ -44,8 +40,11 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ analysis: JSON.parse(analysis || "{}") }, { status: 200 });
   } catch (error) {
-    logger.error("Error analyzing communication skills");
+    logger.error("Error analyzing communication skills", error);
 
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Internal server error", detail: String((error as any)?.message ?? error) },
+      { status: 500 },
+    );
   }
 }

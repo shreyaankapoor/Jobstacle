@@ -1,50 +1,69 @@
 import { logger } from "@/lib/logger";
 import { SYSTEM_PROMPT, generateQuestionsPrompt } from "@/lib/prompts/generate-questions";
 import { NextResponse } from "next/server";
-import { OpenAI } from "openai";
 
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
   logger.info("generate-interview-questions request received");
-  const body = await req.json();
-
-  const openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-    maxRetries: 5,
-    dangerouslyAllowBrowser: true,
-  });
 
   try {
-    const baseCompletion = await openai.chat.completions.create({
-      model: "gpt-4o",
-      messages: [
-        {
-          role: "system",
-          content: SYSTEM_PROMPT,
-        },
-        {
-          role: "user",
-          content: generateQuestionsPrompt(body),
-        },
-      ],
-      response_format: { type: "json_object" },
-    });
+    const body = await req.json();
 
-    const basePromptOutput = baseCompletion.choices[0] || {};
-    const content = basePromptOutput.message?.content;
+    const prompt = `
+${SYSTEM_PROMPT}
+
+${generateQuestionsPrompt(body)}
+
+Return response strictly in JSON format like:
+{
+  "questions": ["q1", "q2", "q3"]
+}
+`;
+
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [{ text: prompt }],
+            },
+          ],
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(JSON.stringify(data));
+    }
+
+    const text =
+      data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
 
     logger.info("Interview questions generated successfully");
 
     return NextResponse.json(
       {
-        response: content,
+        response: text,
       },
-      { status: 200 },
+      { status: 200 }
     );
   } catch (error) {
-    logger.error("Error generating interview questions");
+    logger.error("Error generating interview questions", error);
 
-    return NextResponse.json({ error: "internal server error" }, { status: 500 });
+    return NextResponse.json(
+      {
+        error: "internal server error",
+        detail: String((error as any)?.message ?? error),
+      },
+      { status: 500 }
+    );
   }
 }

@@ -5,7 +5,8 @@ import { InterviewService } from "@/services/interviews.service";
 import { ResponseService } from "@/services/responses.service";
 import type { Question } from "@/types/interview";
 import type { Analytics } from "@/types/response";
-import { OpenAI } from "openai";
+import aiClient from "@/lib/aiClient";
+import { logger } from "@/lib/logger";
 
 export const generateInterviewAnalytics = async (payload: {
   callId: string;
@@ -28,11 +29,7 @@ export const generateInterviewAnalytics = async (payload: {
       .map((q: Question, index: number) => `${index + 1}. ${q.question}`)
       .join("\n");
 
-    const openai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-      maxRetries: 5,
-      dangerouslyAllowBrowser: true,
-    });
+    const openai = aiClient;
 
     const prompt = getInterviewAnalyticsPrompt(interviewTranscript, mainInterviewQuestions);
 
@@ -59,7 +56,7 @@ export const generateInterviewAnalytics = async (payload: {
 
     return { analytics: analyticsResponse, status: 200 };
   } catch (error) {
-    console.error("Error in OpenAI request:", error);
+    logger.error("Error generating interview analytics", error);
 
     return { error: "internal server error", status: 500 };
   }

@@ -1,5 +1,5 @@
 import { logger } from "@/lib/logger";
-import { InterviewService } from "@/services/interviews.service";
+import { createClient } from "@supabase/supabase-js";
 import { nanoid } from "nanoid";
 import { NextResponse } from "next/server";
 
@@ -14,6 +14,7 @@ export async function POST(req: Request) {
     logger.info("create-interview request received");
 
     const payload = body.interviewData;
+    logger.info("Interview payload: " + JSON.stringify(payload));
 
     let readableSlug = null;
     if (body.organizationName) {
@@ -22,19 +23,27 @@ export async function POST(req: Request) {
       readableSlug = `${orgNameSlug}-${interviewNameSlug}`;
     }
 
-    const newInterview = await InterviewService.createInterview({
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
+    const { error, data: newInterview } = await supabase.from("interview").insert({
       ...payload,
-      url: url,
+      url,
       id: url_id,
       readable_slug: readableSlug,
     });
+
+    if (error) {
+      logger.error("Error inserting interview: " + JSON.stringify(error));
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
 
     logger.info("Interview created successfully");
 
     return NextResponse.json({ response: "Interview created successfully" }, { status: 200 });
   } catch (err) {
-    logger.error("Error creating interview");
-
+    logger.error("Error creating interview: " + JSON.stringify(err, Object.getOwnPropertyNames(err)));
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
+    "dev:all": "concurrently -n jobstacle,leetcoach-fe,leetcoach-be -c blue,green,yellow \"npm run dev\" \"npm run dev --prefix ./leetcoach/frontend\" \"cd ./leetcoach/codedriver && python server.py -p 3001\"",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "biome lint .",
@@ -41,6 +42,7 @@
     "@radix-ui/react-tooltip": "^1.1.2",
     "@shadcn/ui": "^0.0.4",
     "@supabase/auth-helpers-nextjs": "^0.8.7",
+    "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.48.1",
     "@tanstack/react-query": "^5.17.15",
     "@tanstack/react-table": "^8.20.1",
@@ -77,6 +79,7 @@
     "tailwind-merge": "^2.1.0",
     "tailwind-scrollbar-hide": "^1.1.7",
     "tailwindcss-animate": "^1.0.7",
+    "tsconfig": "^7.0.0",
     "uuid": "^10.0.0",
     "yarn": "^1.22.22",
     "zod": "^3.22.4"
@@ -89,6 +92,7 @@
     "@types/react-dom": "^18",
     "@types/regenerator-runtime": "^0.13.5",
     "autoprefixer": "^10.0.1",
+    "concurrently": "^9.2.1",
     "postcss": "^8",
     "prisma": "^5.15.0",
     "tailwindcss": "^3.3.0",

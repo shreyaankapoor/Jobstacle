@@ -1,6 +1,6 @@
 "use client";
 
-import { PlayCircleIcon, SpeechIcon } from "lucide-react";
+import { CodeIcon, PlayCircleIcon, SpeechIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import React from "react";
 
@@ -33,6 +33,16 @@ function SideMenu() {
           >
             <SpeechIcon className="font-thin mr-2" />
             <p className="font-medium ">Interviewers</p>
+          </button>
+          <button
+            type="button"
+            className={`flex flex-row p-3 rounded-md hover:bg-slate-200 cursor-pointer ${
+              pathname.includes("/leetcoach") ? "bg-indigo-200" : "bg-slate-100"
+            }`}
+            onClick={() => router.push("/leetcoach")}
+          >
+            <CodeIcon className="font-thin mr-2" />
+            <p className="font-medium ">LeetCoach</p>
           </button>
         </div>
       </div>

@@ -1,4 +1,8 @@
 /** @type {import('next').NextConfig} */
+
+// Disable TLS certificate verification for local dev (corporate/college proxy intercepts SSL)
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
+
 const nextConfig = {
   async redirects() {
     return [

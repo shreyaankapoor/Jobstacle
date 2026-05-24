@@ -1,0 +1,7 @@
+./DS_Store
+.venv/
+.git
+*.jpeg
+.env.local
+fix-author.sh
+rewrite-author.sh

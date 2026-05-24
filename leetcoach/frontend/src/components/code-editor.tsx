@@ -2,7 +2,6 @@
 
 import { useState, useRef, useEffect } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import Editor from '@uiw/react-codemirror';
@@ -12,7 +11,7 @@ import { java } from '@codemirror/lang-java';
 import { cpp } from '@codemirror/lang-cpp';
 import { foldGutter } from '@codemirror/language';
 import { EditorView } from '@codemirror/view';
-import { Play, Pause, RotateCcw, Timer, Home, RotateCw, ChevronDown } from 'lucide-react';
+import { Play, Pause, RotateCcw, Timer, Home, RotateCw, ChevronDown, Code2, FlaskConical, Loader2, ChevronRight } from 'lucide-react';
 import { evaluateUserCode } from "@/services/evaluateCode"
 import { TestCaseResults } from "./test-case-results"
 import { TestResultList } from "@/types/testResults"
@@ -54,6 +53,13 @@ const LANGUAGE_LABELS: Record<SupportedLanguage, string> = {
   cpp: "C++",
 }
 
+const LANGUAGE_ICONS: Record<SupportedLanguage, string> = {
+  python: "🐍",
+  javascript: "⚡",
+  java: "☕",
+  cpp: "⚙️",
+}
+
 const LANGUAGE_EXTENSIONS = {
   python: () => python(),
   javascript: () => javascript(),
@@ -85,9 +91,9 @@ export default function CodeEditor({
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty.toLowerCase()) {
       case "easy":
-        return "text-green-500"
+        return "text-emerald-500"
       case "medium":
-        return "text-yellow-500"
+        return "text-amber-500"
       case "hard":
         return "text-red-500"
       default:
@@ -170,142 +176,172 @@ export default function CodeEditor({
   const langExtension = LANGUAGE_EXTENSIONS[language]()
 
   return (
-    <Card className="h-full flex flex-col">
-      <CardHeader className="pb-0">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div className="flex items-center gap-2">
-              <TabsList>
-                <TabsTrigger value="code">Code</TabsTrigger>
-                <TabsTrigger value="testcases">Test Cases</TabsTrigger>
+    <div className="h-full flex flex-col">
+      {/* Toolbar */}
+      <div className="flex-shrink-0 px-3 py-2 border-b border-border/60 bg-muted/30">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            {/* Tab switcher */}
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList className="h-8 bg-muted/60">
+                <TabsTrigger value="code" className="text-xs h-6 px-3 gap-1.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                  <Code2 size={12} />
+                  Code
+                </TabsTrigger>
+                <TabsTrigger value="testcases" className="text-xs h-6 px-3 gap-1.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                  <FlaskConical size={12} />
+                  Tests
+                  {testResults.length > 0 && (
+                    <span className={`ml-1 text-[10px] font-bold px-1.5 rounded-full ${
+                      testResults.every(r => r.success) 
+                        ? 'bg-emerald-100 text-emerald-700' 
+                        : 'bg-red-100 text-red-700'
+                    }`}>
+                      {testResults.filter(r => r.success).length}/{testResults.length}
+                    </span>
+                  )}
+                </TabsTrigger>
               </TabsList>
+            </Tabs>
 
-              {/* Language selector */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="h-8 gap-1">
-                    {LANGUAGE_LABELS[language]}
-                    <ChevronDown size={14} />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  {(Object.keys(LANGUAGE_LABELS) as SupportedLanguage[]).map((lang) => (
-                    <DropdownMenuItem
-                      key={lang}
-                      onClick={() => handleLanguageChange(lang)}
-                      className={lang === language ? "bg-accent" : ""}
-                    >
-                      {LANGUAGE_LABELS[lang]}
-                      {lang !== "python" && (
-                        <span className="text-xs text-muted-foreground ml-2">(AI only)</span>
-                      )}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-
-            <div className="flex items-center gap-2 overflow-hidden">
-              {/* Problem selector */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="max-w-[200px] truncate">
-                    <span className="truncate">{problems.find((p) => p.id === selectedProblemId)?.title}</span>
-                    <ChevronDown size={14} className="ml-1" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-64 max-h-[400px] overflow-y-auto">
-                  {problems.map((p) => (
-                    <DropdownMenuItem
-                      key={p.id}
-                      onClick={() => onSelectProblem(p)}
-                      className="flex justify-between"
-                    >
-                      <span className="truncate mr-2">
-                        {p.id}. {p.title}
-                      </span>
-                      <span className={`text-xs flex-shrink-0 ${getDifficultyColor(p.difficulty)}`}>
-                        {p.difficulty}
-                      </span>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              {/* Timer */}
-              <div className="flex items-center gap-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-md px-3 py-2">
-                <Timer size={16} />
-                <span className="font-mono text-sm">{formatTime(time)}</span>
-                <Button onClick={handleStartStop} variant="ghost" size="icon" className="h-6 w-6 p-0 hover:bg-indigo-700">
-                  {isTimerRunning ? <Pause size={14} /> : <Play size={14} />}
+            {/* Language selector */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5 border-border/60 bg-background hover:bg-accent">
+                  <span>{LANGUAGE_ICONS[language]}</span>
+                  {LANGUAGE_LABELS[language]}
+                  <ChevronDown size={12} className="opacity-50" />
                 </Button>
-                <Button onClick={handleReset} variant="ghost" size="icon" className="h-6 w-6 p-0 hover:bg-indigo-700">
-                  <RotateCcw size={14} />
-                </Button>
-              </div>
-
-              <Button className="bg-indigo-500 hover:bg-indigo-600 text-white" onClick={handleSubmit}>
-                Next
-              </Button>
-            </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="min-w-[160px]">
+                {(Object.keys(LANGUAGE_LABELS) as SupportedLanguage[]).map((lang) => (
+                  <DropdownMenuItem
+                    key={lang}
+                    onClick={() => handleLanguageChange(lang)}
+                    className={`gap-2 ${lang === language ? "bg-accent font-medium" : ""}`}
+                  >
+                    <span>{LANGUAGE_ICONS[lang]}</span>
+                    {LANGUAGE_LABELS[lang]}
+                    {lang !== "python" && (
+                      <span className="text-[10px] text-muted-foreground ml-auto bg-muted px-1.5 py-0.5 rounded">AI only</span>
+                    )}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
-        </Tabs>
-      </CardHeader>
 
-      <CardContent className="flex-1 flex flex-col pt-4">
+          <div className="flex items-center gap-2">
+            {/* Problem selector */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="h-7 text-xs max-w-[180px] border-border/60 bg-background hover:bg-accent">
+                  <span className="truncate">{problems.find((p) => p.id === selectedProblemId)?.title}</span>
+                  <ChevronDown size={12} className="ml-1 opacity-50 shrink-0" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-72 max-h-[400px] overflow-y-auto">
+                {problems.map((p) => (
+                  <DropdownMenuItem
+                    key={p.id}
+                    onClick={() => onSelectProblem(p)}
+                    className={`flex justify-between ${p.id === selectedProblemId ? "bg-accent" : ""}`}
+                  >
+                    <span className="truncate mr-2 text-xs">
+                      {p.id}. {p.title}
+                    </span>
+                    <span className={`text-[10px] font-medium flex-shrink-0 ${getDifficultyColor(p.difficulty)}`}>
+                      {p.difficulty}
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Timer */}
+            <div className="flex items-center gap-1.5 bg-gradient-to-r from-indigo-500 to-indigo-600 text-white rounded-lg px-2.5 py-1 shadow-sm">
+              <Timer size={13} />
+              <span className="font-mono text-xs font-medium tabular-nums">{formatTime(time)}</span>
+              <button onClick={handleStartStop} className="p-0.5 hover:bg-white/20 rounded transition-colors">
+                {isTimerRunning ? <Pause size={12} /> : <Play size={12} />}
+              </button>
+              <button onClick={handleReset} className="p-0.5 hover:bg-white/20 rounded transition-colors">
+                <RotateCcw size={12} />
+              </button>
+            </div>
+
+            <Button size="sm" className="h-7 text-xs bg-indigo-500 hover:bg-indigo-600 text-white gap-1 shadow-sm" onClick={handleSubmit}>
+              Next <ChevronRight size={12} />
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Content area */}
+      <div className="flex-1 flex flex-col min-h-0">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
-          <TabsContent value="code" className="flex-1 flex flex-col">
-            <div className="flex-1 relative">
+          <TabsContent value="code" className="flex-1 flex flex-col m-0 data-[state=inactive]:hidden">
+            <div className="flex-1 relative min-h-0">
               <Editor
                 value={code}
                 onChange={setCode}
                 extensions={[langExtension, foldGutter(), EditorView.lineWrapping]}
                 theme="light"
-                height="95%"
-                className="h-full"
+                height="100%"
+                className="h-full [&_.cm-editor]:h-full [&_.cm-editor]:rounded-none [&_.cm-scroller]:!overflow-auto"
               />
             </div>
-            <div className="flex justify-between mt-2">
-              <div className="flex gap-2">
-                <Button variant="outline" asChild className="flex items-center gap-2">
-                  <Link href="/"><Home size={16} /> Home</Link>
+            {/* Bottom action bar */}
+            <div className="flex-shrink-0 flex items-center justify-between px-3 py-2 border-t border-border/60 bg-muted/20">
+              <div className="flex items-center gap-2">
+                <Button variant="ghost" size="sm" asChild className="h-7 text-xs gap-1.5 text-muted-foreground hover:text-foreground">
+                  <Link href="/"><Home size={13} /> Home</Link>
                 </Button>
                 <Button
-                  variant="outline"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setCode(problem.starterCodes[language] || problem.starterCode)}
-                  className="flex items-center gap-2"
+                  className="h-7 text-xs gap-1.5 text-muted-foreground hover:text-foreground"
                 >
-                  <RotateCw size={16} /> Reset
+                  <RotateCw size={13} /> Reset
                 </Button>
               </div>
               <Button
-                className="bg-indigo-500 hover:bg-indigo-600 text-white"
+                size="sm"
+                className="h-8 px-4 text-xs font-medium bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm gap-1.5"
                 onClick={handleRunCode}
                 disabled={isEvaluating}
               >
-                {isEvaluating ? "Running..." : "Run Code"}
+                {isEvaluating ? (
+                  <><Loader2 size={13} className="animate-spin" /> Running...</>
+                ) : (
+                  <><Play size={13} /> Run Code</>
+                )}
               </Button>
             </div>
           </TabsContent>
-          <TabsContent value="testcases" className="space-y-4">
+          <TabsContent value="testcases" className="flex-1 overflow-y-auto p-4 m-0 data-[state=inactive]:hidden">
             {output && (
-              <div className="mb-4 p-3 bg-muted rounded-md font-mono text-xs whitespace-pre-wrap">{output}</div>
+              <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-xs font-mono whitespace-pre-wrap">{output}</div>
             )}
             {testResults.length > 0 ? (
               <TestCaseResults testCases={testResults} />
             ) : (
-              <div className="rounded-md border p-4">
-                <h3 className="font-medium text-sm mb-2">Example Test Cases</h3>
-                {problem.examples.map((example, index) => (
-                  <div key={index} className="text-xs font-mono mb-2">
-                    <span className="font-semibold">Test {index + 1}:</span> {example.input}
-                  </div>
-                ))}
+              <div className="rounded-lg border border-border/60 p-4 bg-muted/30">
+                <h3 className="font-medium text-sm mb-3 text-foreground/80">Example Test Cases</h3>
+                <div className="space-y-2">
+                  {problem.examples.map((example, index) => (
+                    <div key={index} className="text-xs font-mono bg-background p-2.5 rounded-md border border-border/40">
+                      <span className="font-semibold text-indigo-600">Test {index + 1}:</span>{" "}
+                      <span className="text-foreground/70">{example.input}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </TabsContent>
         </Tabs>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }

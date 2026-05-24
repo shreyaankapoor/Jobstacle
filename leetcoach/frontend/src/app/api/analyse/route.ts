@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server'
-import { GoogleGenerativeAI } from '@google/generative-ai'
+
+const GEMINI_API_URL =
+  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
 
 export async function POST(req: Request) {
-  // Instantiate inside the handler so env var changes (e.g. new key) are always picked up
-  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '')
   try {
     const { code, language, problemDescription, userInput, harshness, chatHistory } = await req.json()
 
@@ -14,7 +14,8 @@ export async function POST(req: Request) {
       )
     }
 
-    if (!process.env.GEMINI_API_KEY) {
+    const apiKey = process.env.GEMINI_API_KEY
+    if (!apiKey) {
       return NextResponse.json(
         { error: 'GEMINI_API_KEY is not configured. Please add it to .env.local' },
         { status: 500 },
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
     let conversationContext = ''
     if (history.length > 0) {
       conversationContext = '\n\nPrevious conversation:\n' +
-        history.slice(-6).map((msg: { role: string; content: string }) => 
+        history.slice(-6).map((msg: { role: string; content: string }) =>
           `${msg.role === 'user' ? 'Student' : 'Coach'}: ${msg.content}`
         ).join('\n')
     }
@@ -65,38 +66,70 @@ Student's Current Question/Input: ${userInput || 'Please review my code'}
 
 Provide your feedback as a coding coach. Remember the conversation context above when answering.`
 
-    // Try with retry for rate limiting
-    let lastError: unknown = null
-    for (let attempt = 0; attempt < 2; attempt++) {
+    // Call Gemini REST API directly (bypass SDK to avoid fetch issues)
+    let lastError = ''
+    for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' })
-        const result = await model.generateContent(prompt)
-        const feedback = result.response.text()
+        console.log(`Gemini API attempt ${attempt + 1}`)
+
+        const res = await fetch(`${GEMINI_API_URL}?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { maxOutputTokens: 1024 },
+          }),
+        })
+
+        if (!res.ok) {
+          const errorBody = await res.text()
+          console.error(`Gemini API ${res.status}:`, errorBody)
+
+          if (res.status === 429 && attempt < 2) {
+            await new Promise(r => setTimeout(r, 2000 * (attempt + 1)))
+            continue
+          }
+
+          lastError = `Gemini API error ${res.status}: ${errorBody}`
+          break
+        }
+
+        const data = await res.json()
+        const feedback =
+          data?.candidates?.[0]?.content?.parts?.[0]?.text ||
+          data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text).join('') ||
+          ''
+
+        if (!feedback) {
+          console.error('Empty response from Gemini:', JSON.stringify(data).slice(0, 500))
+          lastError = 'Gemini returned an empty response'
+          break
+        }
+
         return NextResponse.json({ feedback })
       } catch (err) {
-        lastError = err
-        const errMsg = err instanceof Error ? err.message : String(err)
-        if (errMsg.includes('429') && attempt === 0) {
-          // Wait and retry on rate limit
-          await new Promise(resolve => setTimeout(resolve, 2000))
+        lastError = err instanceof Error ? err.message : String(err)
+        console.error(`Gemini fetch attempt ${attempt + 1} error:`, lastError)
+
+        if (attempt < 2) {
+          await new Promise(r => setTimeout(r, 1500 * (attempt + 1)))
           continue
         }
-        break
       }
     }
 
-    const message = lastError instanceof Error ? lastError.message : 'Internal server error'
-    console.error('Analyse route error:', message)
-
-    // Return user-friendly error for quota issues
-    if (message.includes('429')) {
+    // Friendly error messages
+    if (lastError.includes('429')) {
       return NextResponse.json(
-        { error: 'AI service rate limit reached. Please wait a moment and try again.' },
+        { error: 'AI rate limit reached. Please wait a moment and try again.' },
         { status: 429 },
       )
     }
 
-    return NextResponse.json({ error: message }, { status: 500 })
+    return NextResponse.json(
+      { error: `Could not get AI response: ${lastError}` },
+      { status: 500 },
+    )
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Internal server error'
     console.error('Analyse route error:', message)

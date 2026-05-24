@@ -12,39 +12,123 @@ declare global {
   }
 }
 
-const playAudio = async (feedback: string) => {
-  try {
-    const res = await fetch('/api/tts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ feedback: feedback }),
-    });
+// ── Audio controller: manages TTS playback with stop/cancel ──
+class AudioController {
+  private currentAudio: HTMLAudioElement | null = null
+  private currentUrl: string | null = null
+  private abortController: AbortController | null = null
+  private _isSpeaking = false
+  private onStateChange: (() => void) | null = null
 
-    if (!res.ok || !res.body) {
-      console.error('Failed to fetch audio:', res.status);
-      return;
-    }
+  get isSpeaking() { return this._isSpeaking }
 
-    const reader = res.body.getReader();
-    const chunks: BlobPart[] = [];
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (value) chunks.push(new Uint8Array(value) as unknown as BlobPart);
-    }
-
-    const blob = new Blob(chunks, { type: 'audio/wav' });
-    const audioUrl = URL.createObjectURL(blob);
-    const audio = new Audio(audioUrl);
-    audio.play();
-    audio.onended = () => URL.revokeObjectURL(audioUrl);
-  } catch (error) {
-    console.error("TTS fetch/playback error:", error);
+  setOnStateChange(cb: () => void) {
+    this.onStateChange = cb
   }
-};
+
+  private notifyStateChange() {
+    this.onStateChange?.()
+  }
+
+  stop() {
+    // Abort any in-flight TTS fetch
+    if (this.abortController) {
+      this.abortController.abort()
+      this.abortController = null
+    }
+    // Stop and clean up current audio
+    if (this.currentAudio) {
+      this.currentAudio.pause()
+      this.currentAudio.currentTime = 0
+      this.currentAudio.onended = null
+      this.currentAudio.onerror = null
+      this.currentAudio = null
+    }
+    if (this.currentUrl) {
+      URL.revokeObjectURL(this.currentUrl)
+      this.currentUrl = null
+    }
+    this._isSpeaking = false
+    this.notifyStateChange()
+  }
+
+  async play(feedback: string): Promise<void> {
+    // Stop any currently playing audio first
+    this.stop()
+
+    const abortController = new AbortController()
+    this.abortController = abortController
+
+    try {
+      const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ feedback }),
+        signal: abortController.signal,
+      })
+
+      // Check if we were aborted during fetch
+      if (abortController.signal.aborted) return
+
+      if (!res.ok || !res.body) {
+        console.error('Failed to fetch audio:', res.status)
+        return
+      }
+
+      const reader = res.body.getReader()
+      const chunks: BlobPart[] = []
+      while (true) {
+        if (abortController.signal.aborted) return
+        const { done, value } = await reader.read()
+        if (done) break
+        if (value) chunks.push(new Uint8Array(value) as unknown as BlobPart)
+      }
+
+      if (abortController.signal.aborted) return
+
+      const blob = new Blob(chunks, { type: 'audio/wav' })
+      const audioUrl = URL.createObjectURL(blob)
+      const audio = new Audio(audioUrl)
+
+      this.currentAudio = audio
+      this.currentUrl = audioUrl
+      this._isSpeaking = true
+      this.notifyStateChange()
+
+      audio.onended = () => {
+        URL.revokeObjectURL(audioUrl)
+        this.currentAudio = null
+        this.currentUrl = null
+        this._isSpeaking = false
+        this.notifyStateChange()
+      }
+
+      audio.onerror = () => {
+        URL.revokeObjectURL(audioUrl)
+        this.currentAudio = null
+        this.currentUrl = null
+        this._isSpeaking = false
+        this.notifyStateChange()
+      }
+
+      await audio.play()
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        // Intentionally cancelled — not an error
+        return
+      }
+      console.error("TTS fetch/playback error:", error)
+      this._isSpeaking = false
+      this.notifyStateChange()
+    }
+  }
+}
+
+// Singleton so audio state persists across renders
+const audioController = new AudioController()
 
 import { useState, useEffect, useCallback, useRef, MutableRefObject } from "react"
-import { Mic, MicOff, Bot, User, Send, Loader2 } from "lucide-react"
+import { Mic, MicOff, Bot, User, Send, Loader2, Volume2, VolumeX } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sidebar, SidebarContent, SidebarHeader, SidebarFooter } from "@/components/ui/sidebar"
 import { AudioVisualizer } from "./AudioVisualizer"
@@ -155,6 +239,7 @@ function renderInlineCode(text: string) {
 export default function ChatSidebar({ code, selectedProblem, language, autoAnalyzeRef }: ChatSidebarProps) {
   const [inputValue, setInputValue] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [isSpeaking, setIsSpeaking] = useState(false)
   const [harshness, setHarshness] = useState<"gentle" | "average" | "harsh">("average")
   const chatHistoryRef = useRef<ChatHistoryMessage[]>([])
   const codeRef = useRef(code)
@@ -163,6 +248,23 @@ export default function ChatSidebar({ code, selectedProblem, language, autoAnaly
   // Keep refs in sync
   useEffect(() => { codeRef.current = code }, [code])
   useEffect(() => { languageRef.current = language }, [language])
+
+  // Subscribe to audio state changes
+  useEffect(() => {
+    audioController.setOnStateChange(() => {
+      setIsSpeaking(audioController.isSpeaking)
+    })
+    return () => audioController.setOnStateChange(() => {})
+  }, [])
+
+  // Stop audio on unmount
+  useEffect(() => {
+    return () => { audioController.stop() }
+  }, [])
+
+  const stopSpeaking = useCallback(() => {
+    audioController.stop()
+  }, [])
 
   const addBotMessage = useCallback((text: string, type: "chat" | "feedback" | "auto-analyze" = "chat") => {
     const msg: Message = {
@@ -178,6 +280,9 @@ export default function ChatSidebar({ code, selectedProblem, language, autoAnaly
 
   const sendToAI = useCallback(async (userText: string, isAutoAnalyze = false) => {
     if (!userText.trim()) return
+
+    // Stop any currently playing audio before sending a new message
+    audioController.stop()
 
     if (!isAutoAnalyze) {
       const userMessage: Message = {
@@ -214,8 +319,9 @@ export default function ChatSidebar({ code, selectedProblem, language, autoAnaly
       })
 
       if (data.feedback) {
-        await playAudio(data.feedback)
         addBotMessage(data.feedback, isAutoAnalyze ? "auto-analyze" : "chat")
+        // Play audio in background — don't await it so the UI stays responsive
+        audioController.play(data.feedback)
       }
     } catch (error) {
       console.error("Error getting AI response:", error)
@@ -297,29 +403,31 @@ export default function ChatSidebar({ code, selectedProblem, language, autoAnaly
   }
 
   return (
-    <Sidebar side="right" className="w-full h-screen border-l flex flex-col" collapsible="none">
-      <SidebarHeader className="p-3 border-b flex-shrink-0">
+    <Sidebar side="right" className="w-full h-full border-l-0 flex flex-col bg-background" collapsible="none">
+      <SidebarHeader className="px-4 py-3 border-b border-border/60 flex-shrink-0 bg-muted/20">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold flex items-center gap-2">
-            <IconBrandCodesandbox size={18} />
-            <span>Code Assistant</span>
+          <h2 className="text-sm font-semibold flex items-center gap-2 text-foreground">
+            <div className="w-6 h-6 rounded-md bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+              <IconBrandCodesandbox size={14} className="text-white" />
+            </div>
+            <span>AI Coach</span>
           </h2>
         </div>
         {/* Harshness selector */}
-        <div className="flex items-center gap-1 mt-2">
-          <span className="text-xs text-muted-foreground mr-1">Style:</span>
+        <div className="flex items-center gap-1.5 mt-2.5">
+          <span className="text-[11px] text-muted-foreground mr-0.5 font-medium">Tone:</span>
           {(["gentle", "average", "harsh"] as const).map((level) => (
             <button
               key={level}
               onClick={() => setHarshness(level)}
-              className={`text-xs px-2 py-0.5 rounded-full border transition-colors capitalize ${
+              className={`text-[11px] px-2.5 py-1 rounded-md border transition-all duration-200 capitalize font-medium ${
                 harshness === level
                   ? level === "gentle"
-                    ? "bg-green-500/20 border-green-500/50 text-green-400"
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-700 shadow-sm"
                     : level === "average"
-                    ? "bg-blue-500/20 border-blue-500/50 text-blue-400"
-                    : "bg-red-500/20 border-red-500/50 text-red-400"
-                  : "border-border text-muted-foreground hover:border-foreground/30"
+                    ? "bg-blue-50 border-blue-200 text-blue-700 shadow-sm"
+                    : "bg-red-50 border-red-200 text-red-700 shadow-sm"
+                  : "border-border/60 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
               }`}
             >
               {level}
@@ -328,30 +436,40 @@ export default function ChatSidebar({ code, selectedProblem, language, autoAnaly
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="p-3 flex-1 overflow-y-auto min-h-0">
-        <div className="flex flex-col gap-4">
+      <SidebarContent className="px-3 py-3 flex-1 overflow-y-auto min-h-0">
+        <div className="flex flex-col gap-3">
           {messages.map((message) => (
             <div key={message.id} className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}>
               <div
-                className={`max-w-[85%] rounded-lg p-3 ${
+                className={`max-w-[90%] rounded-xl px-3.5 py-2.5 ${
                   message.sender === "user"
                     ? message.type === "auto-analyze"
-                      ? "bg-amber-500/20 border border-amber-500/30 text-foreground"
-                      : "bg-primary text-primary-foreground"
+                      ? "bg-amber-50 border border-amber-200 text-foreground"
+                      : "bg-gradient-to-br from-indigo-500 to-indigo-600 text-white shadow-sm"
                     : message.type === "auto-analyze"
-                    ? "bg-amber-500/10 border border-amber-500/20"
-                    : "bg-muted"
+                    ? "bg-amber-50/50 border border-amber-200/60"
+                    : "bg-muted/60 border border-border/40"
                 }`}
               >
-                <div className="flex items-center gap-2 mb-1">
-                  {message.sender === "bot" ? <Bot size={14} /> : <User size={14} />}
-                  <span className="text-xs font-medium">
+                <div className="flex items-center gap-1.5 mb-1">
+                  {message.sender === "bot" ? (
+                    <div className="w-4 h-4 rounded-sm bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                      <Bot size={10} className="text-white" />
+                    </div>
+                  ) : (
+                    <User size={12} className={message.sender === "user" && message.type !== "auto-analyze" ? "text-white/80" : "text-muted-foreground"} />
+                  )}
+                  <span className={`text-[10px] font-semibold ${
+                    message.sender === "user" && message.type !== "auto-analyze" ? "text-white/80" : "text-muted-foreground"
+                  }`}>
                     {message.sender === "user"
                       ? message.type === "auto-analyze" ? "Auto-Analysis" : "You"
-                      : "Assistant"
+                      : "Coach"
                     }
                   </span>
-                  <span className="text-xs opacity-50">
+                  <span className={`text-[10px] ${
+                    message.sender === "user" && message.type !== "auto-analyze" ? "text-white/50" : "text-muted-foreground/50"
+                  }`}>
                     {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>
@@ -362,9 +480,13 @@ export default function ChatSidebar({ code, selectedProblem, language, autoAnaly
 
           {isLoading && (
             <div className="flex justify-start">
-              <div className="bg-muted rounded-lg p-3 flex items-center gap-2">
-                <Loader2 size={14} className="animate-spin" />
-                <span className="text-sm text-muted-foreground">Thinking...</span>
+              <div className="bg-muted/60 border border-border/40 rounded-xl px-4 py-3 flex items-center gap-2.5">
+                <div className="flex gap-1">
+                  <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style={{animationDelay: '0ms'}} />
+                  <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style={{animationDelay: '150ms'}} />
+                  <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style={{animationDelay: '300ms'}} />
+                </div>
+                <span className="text-xs text-muted-foreground">Analyzing...</span>
               </div>
             </div>
           )}
@@ -373,22 +495,34 @@ export default function ChatSidebar({ code, selectedProblem, language, autoAnaly
         </div>
       </SidebarContent>
 
-      <SidebarFooter className="p-3 border-t flex-shrink-0">
-        <div className="flex flex-col gap-3">
+      <SidebarFooter className="px-3 py-3 border-t border-border/60 flex-shrink-0 bg-muted/10">
+        <div className="flex flex-col gap-2.5">
+          {/* Stop speaking banner */}
+          {isSpeaking && (
+            <button
+              onClick={stopSpeaking}
+              className="flex items-center justify-center gap-2 w-full py-2 px-3 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-medium hover:bg-indigo-100 transition-colors"
+            >
+              <Volume2 size={14} className="animate-pulse" />
+              <span>Speaking... click to stop</span>
+              <VolumeX size={14} />
+            </button>
+          )}
+
           {isRecording && (
             <div className="flex flex-col gap-2">
-              <div className="w-full h-32">
+              <div className="w-full h-28 rounded-xl overflow-hidden border border-red-200 bg-red-50/30">
                 <AudioVisualizer />
               </div>
               {currentTranscript && (
-                <div className="bg-muted/50 border border-dashed border-muted-foreground/30 rounded-md p-2">
-                  <p className="text-xs text-muted-foreground mb-1 font-medium">Listening...</p>
-                  <p className="text-sm italic">{currentTranscript}</p>
+                <div className="bg-muted/40 border border-dashed border-border rounded-lg p-2.5">
+                  <p className="text-[10px] text-muted-foreground mb-0.5 font-semibold uppercase tracking-wider">Transcribing...</p>
+                  <p className="text-xs italic text-foreground/70">{currentTranscript}</p>
                 </div>
               )}
               {!currentTranscript && (
-                <p className="text-xs text-muted-foreground text-center">
-                  Speak now... click mic again when done
+                <p className="text-[11px] text-muted-foreground text-center">
+                  Speak now... click mic to finish
                 </p>
               )}
             </div>
@@ -400,10 +534,10 @@ export default function ChatSidebar({ code, selectedProblem, language, autoAnaly
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder={isRecording ? "Recording..." : "Type a message..."}
+                placeholder={isRecording ? "Recording..." : "Ask about your code..."}
                 disabled={isRecording || isLoading}
                 rows={1}
-                className="w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 min-h-[38px] max-h-[100px]"
+                className="w-full resize-none rounded-xl border border-border/60 bg-muted/30 px-3.5 py-2.5 text-sm ring-offset-background placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 focus-visible:border-indigo-300 disabled:cursor-not-allowed disabled:opacity-50 min-h-[38px] max-h-[100px] transition-all"
                 style={{ height: 'auto', overflow: 'hidden' }}
                 onInput={(e) => {
                   const target = e.target as HTMLTextAreaElement
@@ -418,9 +552,9 @@ export default function ChatSidebar({ code, selectedProblem, language, autoAnaly
                 type="submit"
                 size="icon"
                 disabled={isLoading}
-                className="w-9 h-9 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground flex-shrink-0"
+                className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white flex-shrink-0 shadow-sm"
               >
-                <Send size={16} />
+                <Send size={15} />
               </Button>
             )}
 
@@ -429,14 +563,13 @@ export default function ChatSidebar({ code, selectedProblem, language, autoAnaly
               onClick={toggleRecording}
               size="icon"
               disabled={isLoading}
-              variant={isRecording ? "destructive" : "default"}
-              className={`w-10 h-10 rounded-full flex-shrink-0 ${
+              className={`w-9 h-9 rounded-xl flex-shrink-0 transition-all ${
                 isRecording
-                  ? 'bg-red-500 hover:bg-red-600 animate-pulse'
-                  : 'bg-indigo-500 hover:bg-indigo-600'
-              } text-white`}
+                  ? 'bg-red-500 hover:bg-red-600 pulse-recording'
+                  : 'bg-gradient-to-br from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700'
+              } text-white shadow-sm`}
             >
-              {isRecording ? <MicOff size={20} /> : <Mic size={20} />}
+              {isRecording ? <MicOff size={16} /> : <Mic size={16} />}
               <span className="sr-only">{isRecording ? "Stop recording" : "Start recording"}</span>
             </Button>
           </form>

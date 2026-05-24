@@ -8,6 +8,9 @@ import CodeEditor from "@/components/code-editor"
 import { SAMPLE_PROBLEMS } from "@/data/sampleProblems"
 import { SupportedLanguage } from "@/types/problems"
 import { TestResultList } from "@/types/testResults"
+import Link from "next/link"
+import { IconBrandCodesandbox } from "@tabler/icons-react"
+import { Sparkles } from "lucide-react"
 
 export default function Dashboard() {
   const [selectedProblem, setSelectedProblem] = useState(SAMPLE_PROBLEMS[0])
@@ -29,15 +32,32 @@ export default function Dashboard() {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex flex-col bg-background">
-        <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
-          {/* First column: Problem display */}
-          <div className="w-full md:w-1/3 lg:w-1/4 xl:w-1/4 overflow-auto p-4 border-b md:border-b-0 md:border-r">
+      <div className="h-screen flex flex-col bg-background overflow-hidden">
+        {/* Top navigation bar */}
+        <header className="h-12 flex-shrink-0 border-b border-border/60 bg-background/80 backdrop-blur-md flex items-center justify-between px-4 z-50">
+          <Link href="/" className="flex items-center gap-2 group">
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-sm group-hover:shadow-md transition-shadow">
+              <IconBrandCodesandbox className="h-4 w-4 text-white" stroke={2} />
+            </div>
+            <span className="text-lg font-semibold tracking-tight text-foreground">LeetCoach</span>
+          </Link>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground bg-accent/60 px-2.5 py-1 rounded-full">
+              <Sparkles size={12} className="text-indigo-500" />
+              <span>AI-powered coaching</span>
+            </div>
+          </div>
+        </header>
+
+        {/* Main 3-column layout */}
+        <div className="flex flex-1 overflow-hidden">
+          {/* First column: Problem description */}
+          <div className="w-[320px] min-w-[280px] max-w-[420px] flex-shrink-0 border-r border-border/60 overflow-y-auto bg-background">
             <ProblemDescription problem={selectedProblem} />
           </div>
 
-          {/* Second column: Code editor */}
-          <div className="w-full md:w-1/3 lg:w-2/4 xl:w-2/4 overflow-auto p-4 border-b md:border-b-0 md:border-r">
+          {/* Second column: Code editor (takes remaining space) */}
+          <div className="flex-1 min-w-0 overflow-hidden flex flex-col border-r border-border/60">
             <CodeEditor
               problem={selectedProblem}
               problems={SAMPLE_PROBLEMS}
@@ -52,7 +72,7 @@ export default function Dashboard() {
           </div>
 
           {/* Third column: Chat sidebar */}
-          <div className="w-full md:w-1/3 lg:w-1/4 xl:w-1/4 overflow-auto">
+          <div className="w-[340px] min-w-[300px] max-w-[420px] flex-shrink-0 overflow-hidden">
             <ChatSidebar
               code={code}
               selectedProblem={selectedProblem}

@@ -1,150 +1,228 @@
 import React from 'react'
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Code2, Brain, Mic, FlaskConical, Zap, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import Image from 'next/image'
 import { IconBrandCodesandbox } from '@tabler/icons-react'
 import { TextEffect } from '@/components/ui/text-effect'
 import TeamSection from '@/components/Team-Section'
 import './animations.css'
 
+const features = [
+  {
+    icon: Code2,
+    title: "Smart Code Editor",
+    description: "Multi-language code editor with syntax highlighting, auto-completion, and real-time error detection.",
+    gradient: "from-blue-500 to-cyan-500",
+  },
+  {
+    icon: Brain,
+    title: "AI Code Coach",
+    description: "Get personalized feedback on your code with adjustable harshness — from gentle hints to tough love.",
+    gradient: "from-indigo-500 to-purple-500",
+  },
+  {
+    icon: Mic,
+    title: "Voice Interaction",
+    description: "Talk to your AI coach with voice input and get spoken feedback powered by Neuphonic TTS.",
+    gradient: "from-purple-500 to-pink-500",
+  },
+  {
+    icon: FlaskConical,
+    title: "Test Case Runner",
+    description: "Run your code against curated test cases with detailed results and execution time analysis.",
+    gradient: "from-emerald-500 to-teal-500",
+  },
+  {
+    icon: Zap,
+    title: "Auto-Analysis",
+    description: "Submit code and automatically receive AI analysis of your test results with optimization suggestions.",
+    gradient: "from-amber-500 to-orange-500",
+  },
+  {
+    icon: Trophy,
+    title: "Problem Library",
+    description: "Practice with curated Easy, Medium, and Hard problems across arrays, trees, graphs, and more.",
+    gradient: "from-rose-500 to-red-500",
+  },
+]
+
 export default function HeroSection() {
     return (
         <>
-            {/* Header Component */}
-            <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border/40">
-                <div className="container mx-auto flex justify-between items-center py-4 px-6">
-                    <Link href="/" className="flex items-center gap-2">
-                        <IconBrandCodesandbox className="h-7 w-7 text-primary" stroke={1.5} />
-                        <span className="text-3xl font-light tracking-tight">LeetCoach</span>
+            {/* Header */}
+            <header className="fixed top-0 left-0 right-0 z-50 bg-background/70 backdrop-blur-xl border-b border-border/40">
+                <div className="container mx-auto flex justify-between items-center py-3 px-6">
+                    <Link href="/" className="flex items-center gap-2.5 group">
+                        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-sm group-hover:shadow-md transition-all group-hover:scale-105">
+                            <IconBrandCodesandbox className="h-5 w-5 text-white" stroke={1.5} />
+                        </div>
+                        <span className="text-2xl font-semibold tracking-tight">LeetCoach</span>
                     </Link>
-                    <div
-                        key={1}
-                        className="bg-foreground/10 rounded-[calc(var(--radius-xl)+0.125rem)] border p-0.5">
-                        <Button
-                            asChild
-                            size="lg"
-                            className="rounded-xl px-5 text-base bg-primary hover:bg-primary/90 text-primary-foreground">
-                            <Link href="/dashboard">
-                                <span className="text-nowrap">Start Practice</span>
-                            </Link>
-                        </Button>
-                    </div>
+                    <Button
+                        asChild
+                        size="sm"
+                        className="rounded-lg px-5 text-sm bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white shadow-sm hover:shadow-md transition-all">
+                        <Link href="/dashboard">
+                            <span>Start Practice</span>
+                            <ArrowRight size={14} className="ml-1" />
+                        </Link>
+                    </Button>
                 </div>
             </header>
 
             <main className="overflow-hidden bg-background">
-                <div
-                    aria-hidden
-                    className="absolute inset-0 isolate hidden opacity-65 contain-strict lg:block">
-                    <div className="w-140 h-320 -translate-y-87.5 absolute left-0 top-0 -rotate-45 rounded-full bg-[radial-gradient(68.54%_68.72%_at_55.02%_31.46%,hsla(0,0%,85%,.08)_0,hsla(0,0%,55%,.02)_50%,hsla(0,0%,45%,0)_80%)]" />
-                    <div className="h-320 absolute left-0 top-0 w-60 -rotate-45 rounded-full bg-[radial-gradient(50%_50%_at_50%_50%,hsla(0,0%,85%,.06)_0,hsla(0,0%,45%,.02)_80%,transparent_100%)] [translate:5%_-50%]" />
-                    <div className="h-320 -translate-y-87.5 absolute left-0 top-0 w-60 -rotate-45 bg-[radial-gradient(50%_50%_at_50%_50%,hsla(0,0%,85%,.04)_0,hsla(0,0%,45%,.02)_80%,transparent_100%)]" />
-                </div>
-                <section>
-                    <div className="relative pt-24 md:pt-36">
-                        <div className="absolute inset-0 -z-20 animate-fade-in-up animate-delay-1">
-                            <Image
-                                src="/images/hero-img.png"
-                                alt="Code visualization background"
-                                className="absolute inset-x-0 top-56 -z-20 hidden lg:top-32 dark:block"
-                                width={3276}
-                                height={4095}
-                                priority
-                            />
+                {/* Hero Section */}
+                <section className="relative pt-32 pb-20 md:pt-44 md:pb-32">
+                    {/* Background decoration */}
+                    <div className="absolute inset-0 -z-10">
+                        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-gradient-to-br from-indigo-100/40 via-purple-100/30 to-transparent rounded-full blur-3xl" />
+                        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-gradient-to-tr from-blue-100/30 to-transparent rounded-full blur-3xl" />
+                        <div className="absolute top-1/3 right-0 w-[300px] h-[300px] bg-gradient-to-bl from-purple-100/20 to-transparent rounded-full blur-3xl" />
+                    </div>
+
+                    <div className="mx-auto max-w-5xl px-6 text-center">
+                        {/* Badge */}
+                        <div className="inline-flex items-center gap-2 bg-indigo-50 border border-indigo-100 rounded-full px-4 py-1.5 mb-8">
+                            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse" />
+                            <span className="text-sm text-indigo-700 font-medium">AI-Powered Interview Coaching</span>
                         </div>
-                        <div className="absolute inset-0 -z-10 size-full [background:radial-gradient(125%_125%_at_50%_100%,transparent_0%,var(--color-background)_75%)]"></div>
-                        <div className="mx-auto max-w-7xl px-6">
-                            <div className="text-center sm:mx-auto lg:mr-auto lg:mt-0">
-                                <div className="transition-all duration-500 ease-in-out">
-                                    <button className="relative mx-auto flex w-fit items-center gap-4 overflow-hidden rounded-full p-[1px] shadow-md shadow-zinc-950/5 transition-colors duration-300 dark:shadow-zinc-950">
-  <span className="absolute inset-[-1000%] animate-[spin_2s_linear_infinite] bg-[conic-gradient(from_90deg_at_50%_50%,#E2CBFF_0%,#393BB2_50%,#E2CBFF_100%)]" />
-  <div className="group flex w-fit items-center gap-4 rounded-full bg-background/80 p-1 pl-4 backdrop-blur-lg dark:bg-background/50">
-    <span className="text-foreground text-sm">Introducing Neuphonic&apos;s Speech Model</span>
-    <span className="dark:border-background block h-4 w-0.5 border-l bg-white dark:bg-zinc-700"></span>
-    <div className="bg-background group-hover:bg-muted size-6 overflow-hidden rounded-full duration-500">
-      <div className="flex w-12 -translate-x-1/2 duration-500 ease-in-out group-hover:translate-x-0">
-        <span className="flex size-6">
-          <ArrowRight className="m-auto size-3" />
-        </span>
-        <span className="flex size-6">
-          <ArrowRight className="m-auto size-3" />
-        </span>
-      </div>
-    </div>
-  </div>
-</button>
-                                </div>
 
-                                <TextEffect
-                                    preset="fade-in-blur"
-                                    speedSegment={0.3}
-                                    as="h1"
-                                    className="mt-8 text-balance text-6xl md:text-7xl lg:mt-16 xl:text-[5.25rem] text-foreground/90">
-                                    Master Coding Interviews with AI
-                                </TextEffect>
-                                <TextEffect
-                                    per="line"
-                                    preset="fade-in-blur"
-                                    speedSegment={0.3}
-                                    delay={0.5}
-                                    as="p"
-                                    className="mx-auto mt-8 max-w-2xl text-balance text-lg text-white/50">
-                                    The LeetCode companion that provides real-time feedback, personalized guidance, and voice-enabled support to accelerate your interview preparation.
-                                </TextEffect>
+                        <TextEffect
+                            preset="fade-in-blur"
+                            speedSegment={0.3}
+                            as="h1"
+                            className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.1] text-foreground">
+                            Master Coding Interviews
+                        </TextEffect>
+                        
+                        <h2 className="mt-3 text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.1] gradient-text">
+                            with AI Coaching
+                        </h2>
 
-                                
+                        <TextEffect
+                            per="line"
+                            preset="fade-in-blur"
+                            speedSegment={0.3}
+                            delay={0.5}
+                            as="p"
+                            className="mx-auto mt-8 max-w-2xl text-lg md:text-xl text-muted-foreground leading-relaxed">
+                            Practice LeetCode problems with real-time AI feedback, voice interactions, and personalized guidance to ace your next technical interview.
+                        </TextEffect>
 
-                                <div className="flex flex-col items-center justify-center gap-2 mt-9 md:flex-row">
-                                    <div
-                                        key={1}
-                                        className="bg-foreground/10 rounded-[calc(var(--radius-xl)+0.125rem)] border p-0.5">
-                                        <Button
-                                            asChild
-                                            size="lg"
-                                            className="rounded-xl px-5 text-base bg-primary hover:bg-primary/90 text-primary-foreground">
-                                            <Link href="/dashboard">
-                                                <span className="text-nowrap">Start Practice</span>
-                                            </Link>
-                                        </Button>
-                                    </div>
-                                
-                                    <Button
-                                        key={3}
-                                        asChild
-                                        size="lg"
-                                        variant="outline"
-                                        className="h-10.5 rounded-xl px-5 text-foreground hover:text-foreground/90 hover:bg-accent">
-                                        <Link href="#link">
-                                            <span className="text-nowrap">Learn More</span>
-                                        </Link>
-                                    </Button>
-                                </div>
+                        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-10">
+                            <Button
+                                asChild
+                                size="lg"
+                                className="rounded-xl px-8 text-base h-12 bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white shadow-lg shadow-indigo-500/20 hover:shadow-xl hover:shadow-indigo-500/30 transition-all">
+                                <Link href="/dashboard">
+                                    Start Practicing Free
+                                    <ArrowRight size={16} className="ml-2" />
+                                </Link>
+                            </Button>
+                            <Button
+                                asChild
+                                size="lg"
+                                variant="outline"
+                                className="rounded-xl px-8 text-base h-12 border-border/60 hover:bg-accent">
+                                <Link href="#features">
+                                    See Features
+                                </Link>
+                            </Button>
+                        </div>
+
+                        {/* Stats */}
+                        <div className="flex items-center justify-center gap-8 mt-14">
+                            <div className="text-center">
+                                <p className="text-2xl font-bold text-foreground">10+</p>
+                                <p className="text-xs text-muted-foreground mt-0.5">Problems</p>
                             </div>
-                        </div>
-
-                        <div>
-                            <div className="relative -mr-56 mt-8 overflow-hidden pt-5 px-2 sm:mr-0 sm:mt-12 md:mt-20">
-                                <div
-                                    aria-hidden
-                                    className="bg-linear-to-b to-background absolute inset-0 z-10 from-transparent from-35%"
-                                />
-                                <div className="inset-shadow-2xs ring-background dark:inset-shadow-white/20 bg-background relative mx-auto max-w-6xl overflow-hidden rounded-2xl border p-4 shadow-lg shadow-zinc-950/15 ring-1 animate-glow">
-                                    <Image
-                                        className="bg-background aspect-15/8 relative hidden rounded-2xl dark:block"
-                                        src="/images/Screenshot 2025-04-06 at 02.45.30.png"
-                                        alt="app screen"
-                                        width="2700"
-                                        height="1440"
-                                    />
-                                </div>
+                            <div className="w-px h-8 bg-border" />
+                            <div className="text-center">
+                                <p className="text-2xl font-bold text-foreground">4</p>
+                                <p className="text-xs text-muted-foreground mt-0.5">Languages</p>
+                            </div>
+                            <div className="w-px h-8 bg-border" />
+                            <div className="text-center">
+                                <p className="text-2xl font-bold text-foreground">AI</p>
+                                <p className="text-xs text-muted-foreground mt-0.5">Voice Coach</p>
                             </div>
                         </div>
                     </div>
                 </section>
+
+                {/* Features Grid */}
+                <section id="features" className="py-20 md:py-32 bg-muted/30">
+                    <div className="mx-auto max-w-6xl px-6">
+                        <div className="text-center mb-16">
+                            <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground">
+                                Everything you need to
+                                <span className="gradient-text"> succeed</span>
+                            </h2>
+                            <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
+                                A complete coding interview practice platform with intelligent tools designed to accelerate your preparation.
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                            {features.map((feature, index) => (
+                                <div
+                                    key={index}
+                                    className="group relative bg-background rounded-2xl border border-border/60 p-6 hover:shadow-lg hover:border-indigo-200 transition-all duration-300"
+                                >
+                                    <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center mb-4 shadow-sm group-hover:scale-110 transition-transform duration-300`}>
+                                        <feature.icon size={20} className="text-white" />
+                                    </div>
+                                    <h3 className="text-base font-semibold text-foreground mb-2">{feature.title}</h3>
+                                    <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+
+                {/* CTA Section */}
+                <section className="py-20 md:py-28">
+                    <div className="mx-auto max-w-4xl px-6 text-center">
+                        <div className="relative bg-gradient-to-br from-indigo-500 via-indigo-600 to-purple-700 rounded-3xl px-8 py-16 md:px-16 overflow-hidden">
+                            <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                            <div className="relative z-10">
+                                <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight">
+                                    Ready to ace your interview?
+                                </h2>
+                                <p className="mt-4 text-lg text-indigo-100 max-w-xl mx-auto">
+                                    Start practicing with AI-powered coaching today. No signup required.
+                                </p>
+                                <Button
+                                    asChild
+                                    size="lg"
+                                    className="mt-8 rounded-xl px-8 text-base h-12 bg-white text-indigo-700 hover:bg-indigo-50 shadow-lg">
+                                    <Link href="/dashboard">
+                                        Launch Practice Session
+                                        <ArrowRight size={16} className="ml-2" />
+                                    </Link>
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                {/* Team Section */}
                 <section>
                     <TeamSection />
                 </section>
+
+                {/* Footer */}
+                <footer className="border-t border-border/60 py-8">
+                    <div className="mx-auto max-w-6xl px-6 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 rounded-md bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                                <IconBrandCodesandbox className="h-3.5 w-3.5 text-white" stroke={1.5} />
+                            </div>
+                            <span className="text-sm font-medium text-muted-foreground">LeetCoach</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground">Built with Next.js, Gemini AI & Neuphonic TTS</p>
+                    </div>
+                </footer>
             </main>
         </>
     )

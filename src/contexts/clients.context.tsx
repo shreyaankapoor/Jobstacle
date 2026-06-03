@@ -2,7 +2,7 @@
 
 import { ClientService } from "@/services/clients.service";
 import type { User } from "@/types/user";
-import { useClerk, useOrganization } from "@clerk/nextjs";
+import { useOrganization, useUser } from "@clerk/nextjs";
 import React, { useState, useContext, type ReactNode, useEffect } from "react";
 
 interface ClientContextProps {
@@ -19,7 +19,7 @@ interface ClientProviderProps {
 
 export function ClientProvider({ children }: ClientProviderProps) {
   const [client, setClient] = useState<User>();
-  const { user } = useClerk();
+  const { user } = useUser();
   const { organization } = useOrganization();
 
   const [clientLoading, setClientLoading] = useState(true);

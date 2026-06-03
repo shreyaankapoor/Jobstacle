@@ -9,6 +9,7 @@ import { ClientService } from "@/services/clients.service";
 import { InterviewService } from "@/services/interviews.service";
 import { ResponseService } from "@/services/responses.service";
 import { useOrganization } from "@clerk/nextjs";
+import { motion } from "framer-motion";
 import { Gem, Plus } from "lucide-react";
 import Image from "next/image";
 import React, { useState, useEffect } from "react";
@@ -25,9 +26,9 @@ function Interviews() {
     return (
       <>
         <div className="flex flex-row">
-          <div className="h-60 w-56 ml-1 mr-3 mt-3 flex-none animate-pulse rounded-xl bg-gray-300" />
-          <div className="h-60 w-56 ml-1 mr-3  mt-3 flex-none animate-pulse rounded-xl bg-gray-300" />
-          <div className="h-60 w-56 ml-1 mr-3 mt-3 flex-none animate-pulse rounded-xl bg-gray-300" />
+          <div className="h-60 w-56 ml-1 mr-3 mt-3 flex-none rounded-2xl skeleton-shimmer" />
+          <div className="h-60 w-56 ml-1 mr-3 mt-3 flex-none rounded-2xl skeleton-shimmer" style={{ animationDelay: '0.2s' }} />
+          <div className="h-60 w-56 ml-1 mr-3 mt-3 flex-none rounded-2xl skeleton-shimmer" style={{ animationDelay: '0.4s' }} />
         </div>
       </>
     );
@@ -85,19 +86,26 @@ function Interviews() {
 
   return (
     <main className="p-8 pt-0 ml-12 mr-auto rounded-md">
-      <div className="flex flex-col items-left">
-        <h2 className="mr-2 text-2xl font-semibold tracking-tight mt-8">My Interviews</h2>
-        <h3 className=" text-sm tracking-tight text-gray-600 font-medium ">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        className="flex flex-col items-left"
+      >
+        <h2 className="mr-2 text-2xl font-bold tracking-tight mt-8 gradient-text">My Interviews</h2>
+        <h3 className="text-sm tracking-tight text-gray-500 font-medium mt-1">
           Start getting responses now!
         </h3>
         <div className="relative flex items-center mt-1 flex-wrap">
           {currentPlan === "free_trial_over" ? (
-            <Card className=" flex bg-gray-200 items-center border-dashed border-gray-700 border-2 hover:scale-105 ease-in-out duration-300 h-60 w-56 ml-1 mr-3 mt-4 rounded-xl shrink-0 overflow-hidden shadow-md">
+            <Card className="flex items-center border-dashed border-gray-400/50 border-2 h-60 w-56 ml-1 mr-3 mt-4 rounded-2xl shrink-0 overflow-hidden glass-card">
               <CardContent className="flex items-center flex-col mx-auto">
                 <div className="flex flex-col justify-center items-center w-full overflow-hidden">
-                  <Plus size={90} strokeWidth={0.5} className="text-gray-700" />
+                  <div className="rounded-full bg-gray-100 p-4 mb-2">
+                    <Plus size={40} strokeWidth={1.5} className="text-gray-400" />
+                  </div>
                 </div>
-                <CardTitle className="p-0 text-md text-center">
+                <CardTitle className="p-0 text-md text-center text-gray-500">
                   You cannot create any more interviews unless you upgrade
                 </CardTitle>
               </CardContent>
@@ -112,10 +120,10 @@ function Interviews() {
               {isModalOpen && (
                 <Modal open={isModalOpen} onClose={() => setIsModalOpen(false)}>
                   <div className="flex flex-col space-y-4">
-                    <div className="flex justify-center text-indigo-600">
+                    <div className="flex justify-center text-indigo-500 animate-float">
                       <Gem />
                     </div>
-                    <h3 className="text-xl font-semibold text-center">Upgrade to Pro</h3>
+                    <h3 className="text-xl font-semibold text-center gradient-text">Upgrade to Pro</h3>
                     <p className="text-l text-center">
                       You have reached your limit for the free trial. Please upgrade to pro to
                       continue using our features.
@@ -131,7 +139,7 @@ function Interviews() {
                       </div>
 
                       <div className="grid grid-rows-2 gap-2">
-                        <div className="p-4 border rounded-lg">
+                        <div className="p-4 border rounded-xl bg-gray-50/80 transition-all duration-300 hover:bg-gray-100">
                           <h4 className="text-lg font-medium">Free Plan</h4>
                           <ul className="list-disc pl-5 mt-2">
                             <li>10 Responses</li>
@@ -139,8 +147,9 @@ function Interviews() {
                             <li>Limited Features</li>
                           </ul>
                         </div>
-                        <div className="p-4 border rounded-lg">
-                          <h4 className="text-lg font-medium">Pro Plan</h4>
+                        <div className="p-4 border-2 border-indigo-200 rounded-xl bg-indigo-50/50 transition-all duration-300 hover:bg-indigo-50 hover:border-indigo-300 relative overflow-hidden">
+                          <div className="absolute top-0 right-0 bg-gradient-to-l from-indigo-500 to-purple-500 text-white text-[10px] px-2 py-0.5 rounded-bl-lg font-medium">Recommended</div>
+                          <h4 className="text-lg font-medium gradient-text">Pro Plan</h4>
                           <ul className="list-disc pl-5 mt-2">
                             <li>Flexible Pay-Per-Response</li>
                             <li>Priority Support</li>
@@ -149,27 +158,31 @@ function Interviews() {
                         </div>
                       </div>
                     </div>
-                    <p className="text-l text-center">
-                      Contact <span className="font-semibold">founders@folo-up.co</span> to upgrade
-                      your plan.
-                    </p>
+                    <p className="text-l text-center">Contact support to upgrade your plan.</p>
                   </div>
                 </Modal>
               )}
-              {interviews.map((item) => (
-                <InterviewCard
-                  id={item.id}
-                  interviewerId={item.interviewer_id}
+              {interviews.map((item, index) => (
+                <motion.div
                   key={item.id}
-                  name={item.name}
-                  url={item.url ?? ""}
-                  readableSlug={item.readable_slug}
-                />
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, delay: index * 0.08, ease: [0.16, 1, 0.3, 1] }}
+                  className="inline-block"
+                >
+                  <InterviewCard
+                    id={item.id}
+                    interviewerId={item.interviewer_id}
+                    name={item.name}
+                    url={item.url ?? ""}
+                    readableSlug={item.readable_slug}
+                  />
+                </motion.div>
               ))}
             </>
           )}
         </div>
-      </div>
+      </motion.div>
     </main>
   );
 }

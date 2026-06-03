@@ -73,6 +73,7 @@
     "react-hook-form": "^7.49.0",
     "retell-client-js-sdk": "^2.0.0",
     "retell-sdk": "^4.19.0",
+    "recharts": "^2.10.3",
     "shadcn-ui": "^0.4.1",
     "sharp": "^0.33.2",
     "sonner": "^1.4.41",

@@ -16,7 +16,7 @@ const interviewerCard = ({ interviewer }: Props) => {
   return (
     <>
       <Card
-        className="p-0 inline-block cursor-pointer hover:scale-105 ease-in-out duration-300 h-40 w-36 ml-1 mr-3 rounded-xl shrink-0 overflow-hidden shadow-md"
+        className="p-0 inline-block cursor-pointer h-40 w-36 ml-1 mr-3 rounded-2xl shrink-0 overflow-hidden glass-card card-hover border-0 group"
         onClick={() => setOpen(true)}
       >
         <CardContent className="p-0">
@@ -26,10 +26,10 @@ const interviewerCard = ({ interviewer }: Props) => {
               alt="Picture of the interviewer"
               width={200}
               height={40}
-              className="w-full h-full object-cover object-center"
+              className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-110"
             />
           </div>
-          <CardTitle className="mt-3 text-base text-center">{interviewer.name}</CardTitle>
+          <CardTitle className="mt-3 text-base text-center text-gray-700 group-hover:text-indigo-600 transition-colors duration-300">{interviewer.name}</CardTitle>
         </CardContent>
       </Card>
       <Modal

@@ -235,15 +235,15 @@ function InterviewHome({ params, searchParams }: Props) {
   };
 
   return (
-    <div className="flex flex-col w-full h-full m-2 bg-white">
+    <div className="flex flex-col w-full h-full m-2 animate-fade-in">
       {loading ? (
         <div className="flex flex-col items-center justify-center h-[80%] w-full">
           <LoaderWithText />
         </div>
       ) : (
         <>
-          <div className="flex flex-row p-3 pt-4 justify-center gap-6 items-center sticky top-2 bg-white">
-            <div className="font-bold text-md">{interview?.name}</div>
+          <div className="flex flex-row p-3 pt-4 justify-center gap-6 items-center sticky top-2 glass rounded-xl mx-2 z-10">
+            <div className="font-bold text-md gradient-text">{interview?.name}</div>
 
             <div
               className="w-5 h-5 rounded-full border-2 border-white shadow"

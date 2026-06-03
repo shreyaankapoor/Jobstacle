@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     siteName: "JOBSTACLE",
     images: [
       {
-        url: "/FoloUp.png",
+        url: "/user-icon.png",
         width: 800,
         height: 600,
       },

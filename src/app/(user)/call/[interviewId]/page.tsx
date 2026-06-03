@@ -4,7 +4,6 @@ import Call from "@/components/call";
 import LoaderWithText from "@/components/loaders/loader-with-text/loaderWithText";
 import { useInterviews } from "@/contexts/interviews.context";
 import type { Interview } from "@/types/interview";
-import { ArrowUpRightSquareIcon } from "lucide-react";
 import Image from "next/image";
 import { use, useEffect, useState } from "react";
 
@@ -28,20 +27,6 @@ function PopupLoader() {
           <LoaderWithText />
         </div>
       </div>
-      <a
-        className="flex flex-row justify-center align-middle mt-3"
-        href="https://folo-up.co/"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <div className="text-center text-md font-semibold mr-2">
-          Powered by{" "}
-          <span className="font-bold">
-            Folo<span className="text-indigo-600">Up</span>
-          </span>
-        </div>
-        <ArrowUpRightSquareIcon className="h-[1.5rem] w-[1.5rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0 text-indigo-500" />
-      </a>
     </div>
   );
 }
@@ -56,20 +41,6 @@ function PopUpMessage({ title, description, image }: PopupProps) {
           <p>{description}</p>
         </div>
       </div>
-      <a
-        className="flex flex-row justify-center align-middle mt-3"
-        href="https://folo-up.co/"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <div className="text-center text-md font-semibold mr-2">
-          Powered by{" "}
-          <span className="font-bold">
-            Folo<span className="text-indigo-600">Up</span>
-          </span>
-        </div>
-        <ArrowUpRightSquareIcon className="h-[1.5rem] w-[1.5rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0 text-indigo-500" />
-      </a>
     </div>
   );
 }
@@ -134,12 +105,6 @@ function InterviewInterface({ params }: Props) {
           <p className="text-center text-gray-600 my-5">
             Please use a PC to respond to the interview. Apologies for any inconvenience caused.{" "}
           </p>
-        </div>
-        <div className="text-center text-md font-semibold mr-2 my-5">
-          Powered by{" "}
-          <a className="font-bold underline" href="www.folo-up.co" target="_blank" rel="noreferrer">
-            Folo<span className="text-indigo-600">Up</span>
-          </a>
         </div>
       </div>
     </div>

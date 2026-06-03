@@ -108,10 +108,11 @@ function InterviewCard({ name, interviewerId, id, url, readableSlug }: Props) {
         cursor: isFetching ? "default" : "pointer",
       }}
     >
-      <Card className="relative p-0 mt-4 inline-block cursor-pointer h-60 w-56 ml-1 mr-3 rounded-xl shrink-0 overflow-hidden shadow-md">
+      <Card className="relative p-0 mt-4 inline-block cursor-pointer h-60 w-56 ml-1 mr-3 rounded-2xl shrink-0 overflow-hidden glass-card card-hover border-0 group">
         <CardContent className={`p-0 ${isFetching ? "opacity-60" : ""}`}>
-          <div className="w-full h-40 overflow-hidden bg-indigo-600 flex items-center text-center">
-            <CardTitle className="w-full mt-3 mx-2 text-white text-lg">
+          <div className="w-full h-40 overflow-hidden bg-gradient-to-br from-indigo-500 via-indigo-600 to-purple-600 flex items-center text-center relative">
+            <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent" />
+            <CardTitle className="w-full mt-3 mx-2 text-white text-lg relative z-10 drop-shadow-sm">
               {name}
               {isFetching && (
                 <div className="z-100 mt-[-5px]">
@@ -120,31 +121,31 @@ function InterviewCard({ name, interviewerId, id, url, readableSlug }: Props) {
               )}
             </CardTitle>
           </div>
-          <div className="flex flex-row items-center mx-4 ">
+          <div className="flex flex-row items-center mx-4">
             <div className="w-full overflow-hidden">
               <Image
                 src={img}
                 alt="Picture of the interviewer"
                 width={70}
                 height={70}
-                className="object-cover object-center"
+                className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
               />
             </div>
-            <div className="text-black text-sm font-semibold mt-2 mr-2 whitespace-nowrap">
-              Responses: <span className="font-normal">{responseCount?.toString() || 0}</span>
+            <div className="text-gray-700 text-sm font-semibold mt-2 mr-2 whitespace-nowrap">
+              Responses: <span className="font-normal text-gray-500">{responseCount?.toString() || 0}</span>
             </div>
           </div>
-          <div className="absolute top-2 right-2 flex gap-1">
+          <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
             <Button
-              className="text-xs text-indigo-600 px-1 h-6"
+              className="text-xs text-indigo-600 px-1.5 h-7 rounded-lg bg-white/80 backdrop-blur-sm hover:bg-white btn-animate"
               variant={"secondary"}
               onClick={handleJumpToInterview}
             >
               <ArrowUpRight size={16} />
             </Button>
             <Button
-              className={`text-xs text-indigo-600 px-1 h-6  ${
-                copied ? "bg-indigo-300 text-white" : ""
+              className={`text-xs px-1.5 h-7 rounded-lg backdrop-blur-sm btn-animate ${
+                copied ? "bg-indigo-500 text-white" : "bg-white/80 text-indigo-600 hover:bg-white"
               }`}
               variant={"secondary"}
               onClick={(event) => {

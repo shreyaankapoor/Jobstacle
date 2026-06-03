@@ -12,7 +12,17 @@ const getAllInterviewers = async (clientId = "") => {
       return [];
     }
 
-    return clientData || [];
+    // Deduplicate interviewers by name, keeping only the first occurrence
+    const seen = new Set<string>();
+    const unique = (clientData || []).filter((interviewer: any) => {
+      if (seen.has(interviewer.name)) {
+        return false;
+      }
+      seen.add(interviewer.name);
+      return true;
+    });
+
+    return unique;
   } catch (error) {
     console.log(error);
 
@@ -26,7 +36,6 @@ const createInterviewer = async (payload: any) => {
     .from("interviewer")
     .select("*")
     .eq("name", payload.name)
-    .filter("agent_id", "eq", payload.agent_id)
     .single();
 
   if (checkError && checkError.code !== "PGRST116") {

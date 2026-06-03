@@ -14,11 +14,6 @@ export async function POST(req: Request) {
 ${SYSTEM_PROMPT}
 
 ${generateQuestionsPrompt(body)}
-
-Return response strictly in JSON format like:
-{
-  "questions": ["q1", "q2", "q3"]
-}
 `;
 
     const response = await fetch(

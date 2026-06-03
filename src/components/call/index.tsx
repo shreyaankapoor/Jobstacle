@@ -20,7 +20,7 @@ import { ResponseService } from "@/services/responses.service";
 import type { Interview } from "@/types/interview";
 import type { FeedbackData } from "@/types/response";
 import axios from "axios";
-import { AlarmClockIcon, ArrowUpRightSquareIcon, CheckCircleIcon, XCircleIcon } from "lucide-react";
+import { AlarmClockIcon, CheckCircleIcon, XCircleIcon } from "lucide-react";
 import Image from "next/image";
 import React, { useState, useEffect, useRef } from "react";
 import { RetellWebClient } from "retell-client-js-sdk";
@@ -264,14 +264,14 @@ function Call({ interview }: InterviewProps) {
   }, [isEnded]);
 
   return (
-    <div className="flex justify-center items-center min-h-screen bg-gray-100">
+    <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-gray-50 via-indigo-50/30 to-purple-50/20">
       {isStarted && <TabSwitchWarning />}
-      <div className="bg-white rounded-md md:w-[80%] w-[90%]">
-        <Card className="h-[88vh] rounded-lg border-2 border-b-4 border-r-4 border-black text-xl font-bold transition-all  md:block dark:border-white ">
+      <div className="bg-white/80 backdrop-blur-lg rounded-2xl md:w-[80%] w-[90%] shadow-xl animate-scale-in">
+        <Card className="h-[88vh] rounded-2xl border border-gray-200/50 text-xl font-bold transition-all md:block shadow-none bg-transparent">
           <div>
-            <div className="m-4 h-[15px] rounded-lg border-[1px]  border-black">
+            <div className="m-4 h-[8px] rounded-full border-0 bg-gray-100 overflow-hidden">
               <div
-                className=" bg-indigo-600 h-[15px] rounded-lg"
+                className="bg-gradient-to-r from-indigo-500 to-purple-500 h-[8px] rounded-full transition-all duration-1000 ease-out"
                 style={{
                   width: isEnded
                     ? "100%"
@@ -304,7 +304,7 @@ function Call({ interview }: InterviewProps) {
               )}
             </CardHeader>
             {!isStarted && !isEnded && !isOldUser && (
-              <div className="w-fit min-w-[400px] max-w-[400px] mx-auto mt-2  border border-indigo-200 rounded-md p-2 m-2 bg-slate-50">
+              <div className="w-fit min-w-[400px] max-w-[400px] mx-auto mt-2 glass-card rounded-2xl p-4 m-2 animate-fade-up">
                 <div>
                   {interview?.logo_url && (
                     <div className="p-1 flex justify-center">
@@ -348,7 +348,7 @@ function Call({ interview }: InterviewProps) {
                 </div>
                 <div className="w-[80%] flex flex-row mx-auto justify-center items-center align-middle">
                   <Button
-                    className="min-w-20 h-10 rounded-lg flex flex-row justify-center mb-8"
+                    className="min-w-20 h-10 rounded-xl flex flex-row justify-center mb-8 shadow-lg hover:shadow-xl transition-all duration-300 btn-animate"
                     style={{
                       backgroundColor: interview.theme_color ?? "#4F46E5",
                       color: isLightColor(interview.theme_color ?? "#4F46E5") ? "black" : "white",
@@ -478,7 +478,7 @@ function Call({ interview }: InterviewProps) {
             )}
 
             {isEnded && !isOldUser && (
-              <div className="w-fit min-w-[400px] max-w-[400px] mx-auto mt-2  border border-indigo-200 rounded-md p-2 m-2 bg-slate-50  absolute -translate-x-1/2 -translate-y-1/2 top-1/2 left-1/2">
+              <div className="w-fit min-w-[400px] max-w-[400px] mx-auto mt-2 glass-card rounded-2xl p-4 m-2 absolute -translate-x-1/2 -translate-y-1/2 top-1/2 left-1/2 animate-scale-in">
                 <div>
                   <div className="p-2 font-normal text-base mb-4 whitespace-pre-line">
                     <CheckCircleIcon className="h-[2rem] w-[2rem] mx-auto my-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0 text-indigo-500 " />
@@ -512,7 +512,7 @@ function Call({ interview }: InterviewProps) {
               </div>
             )}
             {isOldUser && (
-              <div className="w-fit min-w-[400px] max-w-[400px] mx-auto mt-2  border border-indigo-200 rounded-md p-2 m-2 bg-slate-50  absolute -translate-x-1/2 -translate-y-1/2 top-1/2 left-1/2">
+              <div className="w-fit min-w-[400px] max-w-[400px] mx-auto mt-2 glass-card rounded-2xl p-4 m-2 absolute -translate-x-1/2 -translate-y-1/2 top-1/2 left-1/2 animate-scale-in">
                 <div>
                   <div className="p-2 font-normal text-base mb-4 whitespace-pre-line">
                     <CheckCircleIcon className="h-[2rem] w-[2rem] mx-auto my-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0 text-indigo-500 " />
@@ -530,20 +530,6 @@ function Call({ interview }: InterviewProps) {
             )}
           </div>
         </Card>
-        <a
-          className="flex flex-row justify-center align-middle mt-3"
-          href="https://folo-up.co/"
-          target="_blank"
-          rel="noreferrer"
-        >
-          <div className="text-center text-md font-semibold mr-2  ">
-            Powered by{" "}
-            <span className="font-bold">
-              Folo<span className="text-indigo-600">Up</span>
-            </span>
-          </div>
-          <ArrowUpRightSquareIcon className="h-[1.5rem] w-[1.5rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0 text-indigo-500 " />
-        </a>
       </div>
     </div>
   );

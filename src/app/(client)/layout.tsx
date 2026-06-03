@@ -21,7 +21,7 @@ const metadata = {
     siteName: "JOBSTACLE",
     images: [
       {
-        url: "/FoloUp.png",
+        url: "/user-icon.png",
         width: 800,
         height: 600,
       },
@@ -60,7 +60,7 @@ export default function RootLayout({
                 <Navbar />
                 <div className="flex flex-row h-screen">
                   <SideMenu />
-                  <div className="ml-[200px] pt-[64px] h-full overflow-y-auto flex-grow">
+                  <div className="ml-[210px] pt-[64px] h-full overflow-y-auto flex-grow animate-fade-in">
                     {children}
                   </div>
                 </div>

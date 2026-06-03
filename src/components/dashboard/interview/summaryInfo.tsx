@@ -12,7 +12,17 @@ import type { Response } from "@/types/response";
 import { PieChart } from "@mui/x-charts/PieChart";
 import { Info, SmileIcon, UserCircleIcon } from "lucide-react";
 import Image from "next/image";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
+import { RedFlagAlert } from "./RedFlagAlert";
+import { TopPerformersCard } from "./TopPerformersCard";
+import { QuestionPerformanceCard } from "./QuestionPerformanceCard";
+import { CallCompletionWidget } from "./CallCompletionWidget";
+import { ExportButton } from "./ExportButton";
+import { PerformanceTrendCard } from "./PerformanceTrendCard";
+import { CommunicationVsScoreChart } from "./CommunicationVsScoreChart";
+import { DurationAnalysisCard } from "./DurationAnalysisCard";
+import { SoftSkillsRadarCard } from "./SoftSkillsRadarCard";
+import { EnhancedFilterPanel } from "./EnhancedFilterPanel";
 
 type SummaryProps = {
   responses: Response[];
@@ -52,6 +62,7 @@ function SummaryInfo({ responses, interview }: SummaryProps) {
     incomplete: 0,
     partial: 0,
   });
+  const [filteredResponses, setFilteredResponses] = useState<Response[]>(responses);
 
   const totalResponses = responses.length;
 
@@ -153,29 +164,58 @@ function SummaryInfo({ responses, interview }: SummaryProps) {
 
     const preparedData = prepareTableData(responses);
     setTableData(preparedData);
+    setFilteredResponses(responses);
   }, [responses]);
 
+  const handleFilter = useCallback((filtered: Response[]) => {
+    setFilteredResponses(filtered);
+  }, []);
+
   return (
-    <div className="h-screen z-[10] mx-2">
+    <div className="h-screen z-[10] mx-2 pb-4 overflow-y-auto">
       {responses.length > 0 ? (
         <div className="bg-slate-200 rounded-2xl min-h-[120px] p-2 ">
           <div className="flex flex-row gap-2 justify-between items-center mx-2">
             <div className="flex flex-row gap-2 items-center">
               <p className="font-semibold my-2">Overall Analysis</p>
             </div>
-            <p className="text-sm">
-              Interviewer used: <span className="font-medium">{interviewer?.name}</span>
-            </p>
+            <div className="flex flex-row gap-3 items-center">
+              <p className="text-sm">
+                Interviewer used: <span className="font-medium">{interviewer?.name}</span>
+              </p>
+              <ExportButton responses={responses} interviewName={interview?.name || "interview"} />
+            </div>
           </div>
           <p className="my-3 ml-2 text-sm">
             Interview Description: <span className="font-medium">{interview?.description}</span>
           </p>
+
+          {/* Red Flag Alerts */}
+          <div className="mx-2 mt-2">
+            <RedFlagAlert responses={responses} />
+          </div>
+
+          {/* Top Performers Card */}
+          <div className="flex flex-row gap-3 mx-2 mt-3 flex-wrap">
+            <div className="flex-1 min-w-[300px]">
+              <TopPerformersCard responses={responses} />
+            </div>
+          </div>
+
+          {/* Main Data Table */}
           <div className="flex flex-col gap-1 my-2 mt-4 mx-2 p-4 rounded-2xl bg-slate-50 shadow-md">
             <ScrollArea className="h-[250px]">
               <DataTable data={tableData} interviewId={interview?.id || ""} />
             </ScrollArea>
           </div>
-          <div className="flex flex-row gap-1 my-2 justify-center">
+
+          {/* Question Performance Analysis */}
+          <div className="flex flex-col gap-1 my-2 mt-4 mx-2 p-4 rounded-2xl bg-slate-50 shadow-md">
+            <QuestionPerformanceCard responses={responses} />
+          </div>
+
+          {/* Metrics Row 1 */}
+          <div className="flex flex-row gap-1 my-2 justify-center flex-wrap">
             <div className="flex flex-col">
               <div className="flex flex-col gap-1 my-2 mt-4 mx-2 p-3 rounded-2xl bg-slate-50 shadow-md max-w-[400px]">
                 <div className="flex flex-row items-center justify-center gap-1 font-semibold mb-1 text-[15px]">
@@ -244,6 +284,14 @@ function SummaryInfo({ responses, interview }: SummaryProps) {
                 height={120}
               />
             </div>
+
+            {/* Call Completion Widget */}
+            <CallCompletionWidget 
+              complete={callCompletion.complete} 
+              partial={callCompletion.partial} 
+              incomplete={callCompletion.incomplete} 
+            />
+
             <div className="flex flex-col gap-1 my-2 mt-4 mx-2 p-4 rounded-2xl bg-slate-50 shadow-md">
               <div className="flex flex-row gap-2 text-[15px] font-bold mx-auto mb-1">
                 <UserCircleIcon />
@@ -309,6 +357,44 @@ function SummaryInfo({ responses, interview }: SummaryProps) {
               />
             </div>
           </div>
+
+          {/* PHASE 2: Advanced Analytics Row 1 */}
+          <div className="flex flex-row gap-3 mx-2 mt-6 flex-wrap">
+            <div className="flex-1 min-w-[400px]">
+              <PerformanceTrendCard responses={responses} />
+            </div>
+            <div className="flex-1 min-w-[400px]">
+              <CommunicationVsScoreChart responses={responses} />
+            </div>
+          </div>
+
+          {/* PHASE 2: Advanced Analytics Row 2 */}
+          <div className="flex flex-row gap-3 mx-2 mt-4 flex-wrap">
+            <div className="flex-1 min-w-[400px]">
+              <DurationAnalysisCard responses={responses} />
+            </div>
+            <div className="flex-1 min-w-[400px]">
+              <SoftSkillsRadarCard responses={responses} />
+            </div>
+          </div>
+
+          {/* Enhanced Filter Panel */}
+          <div className="mx-2 mt-6 mb-4">
+            <EnhancedFilterPanel 
+              responses={responses} 
+              onFilter={handleFilter} 
+            />
+          </div>
+
+          {/* Filtered Results Summary */}
+          {filteredResponses.length < responses.length && (
+            <div className="mx-2 mt-2 p-3 bg-blue-50 rounded-lg border border-blue-200">
+              <p className="text-sm text-blue-700">
+                📊 Showing <span className="font-semibold">{filteredResponses.length}</span> of{" "}
+                <span className="font-semibold">{responses.length}</span> responses based on filters
+              </p>
+            </div>
+          )}
         </div>
       ) : (
         <div className="w-[85%] h-[60%] flex flex-col items-center justify-center">

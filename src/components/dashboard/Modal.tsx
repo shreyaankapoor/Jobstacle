@@ -11,8 +11,8 @@ interface ModalProps {
 export default function Modal({ open, onClose, closeOnOutsideClick = true, children }: ModalProps) {
   return (
     <div
-      className={`fixed z-50 inset-0 flex justify-center items-center transition-colors
-      ${open ? "visible bg-black/30" : "invisible"}
+      className={`fixed z-50 inset-0 flex justify-center items-center transition-all duration-300
+      ${open ? "visible bg-black/20 backdrop-blur-sm" : "invisible bg-black/0"}
       `}
       onClick={closeOnOutsideClick ? onClose : () => {}}
       onKeyDown={(e) => {
@@ -23,18 +23,18 @@ export default function Modal({ open, onClose, closeOnOutsideClick = true, child
       role="presentation"
     >
       <div
-        className={`bg-white rounded-xl shadow p-6 transition-all
-        ${open ? "scale-100 opacity-100" : "scale-125 opacity-0"}
+        className={`glass-card rounded-2xl shadow-2xl p-6 transition-all duration-300 ease-smooth
+        ${open ? "scale-100 opacity-100 translate-y-0" : "scale-95 opacity-0 translate-y-4"}
         `}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.stopPropagation()}
       >
         <button
           type="button"
-          className="absolute top-2 right-2 p-1 rounded-lg text-gray-400 bg-white hover:text-gray-600"
+          className="absolute top-3 right-3 p-1.5 rounded-full text-gray-400 bg-white/80 hover:bg-white hover:text-gray-600 transition-all duration-200 hover:rotate-90"
           onClick={onClose}
         >
-          <X size={24} />
+          <X size={20} />
         </button>
         {children}
       </div>

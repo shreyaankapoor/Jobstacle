@@ -5,7 +5,7 @@ import { CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Slider } from "@/components/ui/slider";
 import { useInterviewers } from "@/contexts/interviewers.context";
-import { useClerk } from "@clerk/nextjs";
+import { useUser } from "@clerk/nextjs";
 import { Image as LucideImage } from "lucide-react";
 import { Plus } from "lucide-react";
 import Image from "next/image";
@@ -23,7 +23,7 @@ const createInterviewerCard = () => {
   const [speed, setSpeed] = useState(0.9);
   const [image, setImage] = useState("");
   const { createInterviewer } = useInterviewers();
-  const { user } = useClerk();
+  const { user } = useUser();
   const [isClicked, setIsClicked] = useState(false);
 
   useEffect(() => {
@@ -69,7 +69,7 @@ const createInterviewerCard = () => {
       <Plus
         size={30}
         strokeWidth={2}
-        className="cursor-pointer bg-indigo-600 rounded-full text-white"
+        className="cursor-pointer bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full text-white shadow-md hover:shadow-lg hover:scale-110 transition-all duration-300 active:scale-95 p-1"
         onClick={() => setOpen(true)}
       />
       <Modal
@@ -173,7 +173,7 @@ const createInterviewerCard = () => {
           <div className="flex flex-row justify-end mr-4">
             <Button
               disabled={!(name && image) || isClicked}
-              className="bg-indigo-600  hover:bg-indigo-800"
+              className="bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 shadow-md hover:shadow-lg btn-animate"
               onClick={() => {
                 setIsClicked(true);
                 onSave();

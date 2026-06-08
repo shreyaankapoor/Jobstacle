@@ -10,9 +10,9 @@ import type { Interview } from "@/types/interview";
 import type { Interviewer } from "@/types/interviewer";
 import type { Response } from "@/types/response";
 import { PieChart } from "@mui/x-charts/PieChart";
-import { Info, SmileIcon, UserCircleIcon } from "lucide-react";
+import { Info, Search, SmileIcon, UserCircleIcon } from "lucide-react";
 import Image from "next/image";
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { RedFlagAlert } from "./RedFlagAlert";
 import { TopPerformersCard } from "./TopPerformersCard";
 import { QuestionPerformanceCard } from "./QuestionPerformanceCard";
@@ -22,7 +22,9 @@ import { PerformanceTrendCard } from "./PerformanceTrendCard";
 import { CommunicationVsScoreChart } from "./CommunicationVsScoreChart";
 import { DurationAnalysisCard } from "./DurationAnalysisCard";
 import { SoftSkillsRadarCard } from "./SoftSkillsRadarCard";
-import { EnhancedFilterPanel } from "./EnhancedFilterPanel";
+import { KeyMetricsCard } from "./KeyMetricsCard";
+import { ScoreDistributionCard } from "./ScoreDistributionCard";
+import { AIInsightsCard } from "./AIInsightsCard";
 
 type SummaryProps = {
   responses: Response[];
@@ -62,7 +64,6 @@ function SummaryInfo({ responses, interview }: SummaryProps) {
     incomplete: 0,
     partial: 0,
   });
-  const [filteredResponses, setFilteredResponses] = useState<Response[]>(responses);
 
   const totalResponses = responses.length;
 
@@ -74,6 +75,16 @@ function SummaryInfo({ responses, interview }: SummaryProps) {
   });
 
   const [tableData, setTableData] = useState<TableData[]>([]);
+  const [tableSearch, setTableSearch] = useState("");
+
+  const filteredTableData = useMemo(() => {
+    if (!tableSearch.trim()) {
+      return tableData;
+    }
+    const term = tableSearch.toLowerCase();
+
+    return tableData.filter((row) => row.name.toLowerCase().includes(term));
+  }, [tableData, tableSearch]);
 
   const prepareTableData = (responses: Response[]): TableData[] => {
     return responses.map((response) => ({
@@ -164,12 +175,7 @@ function SummaryInfo({ responses, interview }: SummaryProps) {
 
     const preparedData = prepareTableData(responses);
     setTableData(preparedData);
-    setFilteredResponses(responses);
   }, [responses]);
-
-  const handleFilter = useCallback((filtered: Response[]) => {
-    setFilteredResponses(filtered);
-  }, []);
 
   return (
     <div className="h-screen z-[10] mx-2 pb-4 overflow-y-auto">
@@ -190,22 +196,43 @@ function SummaryInfo({ responses, interview }: SummaryProps) {
             Interview Description: <span className="font-medium">{interview?.description}</span>
           </p>
 
-          {/* Red Flag Alerts */}
+          {/* Key Metrics Hero Row */}
           <div className="mx-2 mt-2">
+            <KeyMetricsCard responses={responses} />
+          </div>
+
+          {/* Red Flag Alerts */}
+          <div className="mx-2 mt-3">
             <RedFlagAlert responses={responses} />
           </div>
 
-          {/* Top Performers Card */}
+          {/* Top Performers + AI Insights */}
           <div className="flex flex-row gap-3 mx-2 mt-3 flex-wrap">
             <div className="flex-1 min-w-[300px]">
               <TopPerformersCard responses={responses} />
+            </div>
+            <div className="flex-1 min-w-[300px]">
+              <AIInsightsCard
+                interviewId={interview?.id || ""}
+                initialInsights={interview?.insights}
+              />
             </div>
           </div>
 
           {/* Main Data Table */}
           <div className="flex flex-col gap-1 my-2 mt-4 mx-2 p-4 rounded-2xl bg-slate-50 shadow-md">
+            <div className="relative mb-2 max-w-xs">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search candidates by name..."
+                value={tableSearch}
+                onChange={(e) => setTableSearch(e.target.value)}
+                className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
             <ScrollArea className="h-[250px]">
-              <DataTable data={tableData} interviewId={interview?.id || ""} />
+              <DataTable data={filteredTableData} interviewId={interview?.id || ""} />
             </ScrollArea>
           </div>
 
@@ -361,40 +388,30 @@ function SummaryInfo({ responses, interview }: SummaryProps) {
           {/* PHASE 2: Advanced Analytics Row 1 */}
           <div className="flex flex-row gap-3 mx-2 mt-6 flex-wrap">
             <div className="flex-1 min-w-[400px]">
-              <PerformanceTrendCard responses={responses} />
+              <ScoreDistributionCard responses={responses} />
             </div>
             <div className="flex-1 min-w-[400px]">
-              <CommunicationVsScoreChart responses={responses} />
+              <PerformanceTrendCard responses={responses} />
             </div>
           </div>
 
           {/* PHASE 2: Advanced Analytics Row 2 */}
           <div className="flex flex-row gap-3 mx-2 mt-4 flex-wrap">
             <div className="flex-1 min-w-[400px]">
+              <CommunicationVsScoreChart responses={responses} />
+            </div>
+            <div className="flex-1 min-w-[400px]">
               <DurationAnalysisCard responses={responses} />
             </div>
+          </div>
+
+          {/* PHASE 2: Advanced Analytics Row 3 */}
+          <div className="flex flex-row gap-3 mx-2 mt-4 flex-wrap">
             <div className="flex-1 min-w-[400px]">
               <SoftSkillsRadarCard responses={responses} />
             </div>
           </div>
 
-          {/* Enhanced Filter Panel */}
-          <div className="mx-2 mt-6 mb-4">
-            <EnhancedFilterPanel 
-              responses={responses} 
-              onFilter={handleFilter} 
-            />
-          </div>
-
-          {/* Filtered Results Summary */}
-          {filteredResponses.length < responses.length && (
-            <div className="mx-2 mt-2 p-3 bg-blue-50 rounded-lg border border-blue-200">
-              <p className="text-sm text-blue-700">
-                📊 Showing <span className="font-semibold">{filteredResponses.length}</span> of{" "}
-                <span className="font-semibold">{responses.length}</span> responses based on filters
-              </p>
-            </div>
-          )}
         </div>
       ) : (
         <div className="w-[85%] h-[60%] flex flex-col items-center justify-center">

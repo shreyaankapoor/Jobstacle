@@ -279,7 +279,7 @@ export default function CodeEditor({
 
       {/* Content area */}
       <div className="flex-1 flex flex-col min-h-0">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0">
           <TabsContent value="code" className="flex-1 flex flex-col m-0 data-[state=inactive]:hidden">
             <div className="flex-1 relative min-h-0">
               <Editor

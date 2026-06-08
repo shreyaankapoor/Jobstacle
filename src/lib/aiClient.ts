@@ -11,8 +11,19 @@ const apiKey = process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || "";
 
 async function geminiCreate(opts: any) {
   // Prefer using the installed @google/generative-ai SDK when present.
-  const model = opts.model || process.env.GEMINI_MODEL || "chat-bison-001";
-  const apiVersion = process.env.GEMINI_API_VERSION || "v1";
+  // Call sites in this project hardcode OpenAI model names like "gpt-4o" for
+  // historical reasons. When running against Gemini those names are invalid
+  // (404 model not found), so only honor a caller-provided model when it is
+  // actually a Gemini model; otherwise fall back to GEMINI_MODEL.
+  const requestedModel = typeof opts.model === "string" ? opts.model : "";
+  const isGeminiModel = /^(models\/)?gemini[\w.-]*$/i.test(requestedModel);
+  const model =
+    (isGeminiModel ? requestedModel : "") ||
+    process.env.GEMINI_MODEL ||
+    "gemini-1.5-flash";
+  // JSON mode (responseMimeType) is only available on the v1beta API. Default
+  // to v1beta so structured-output calls in this project work out of the box.
+  const apiVersion = process.env.GEMINI_API_VERSION || "v1beta";
 
   let GoogleGen: any;
   try {
@@ -31,13 +42,36 @@ async function geminiCreate(opts: any) {
   const requestOptions = { apiVersion };
   const modelClient = genai.getGenerativeModel({ model }, requestOptions);
 
+  // Gemini has no dedicated "system" role; fold system messages into the
+  // first user turn so instructions are preserved.
   const messages = opts.messages || [];
-  const contents = messages.map((m: any) => ({ role: m.role || "user", parts: [{ text: m.content }] }));
+  const systemText = messages
+    .filter((m: any) => m.role === "system")
+    .map((m: any) => m.content)
+    .join("\n\n");
+  const nonSystem = messages.filter((m: any) => m.role !== "system");
+  const contents = nonSystem.map((m: any, index: number) => {
+    const role = m.role === "assistant" ? "model" : "user";
+    const text =
+      index === 0 && systemText ? `${systemText}\n\n${m.content}` : m.content;
+
+    return { role, parts: [{ text }] };
+  });
+  if (contents.length === 0 && systemText) {
+    contents.push({ role: "user", parts: [{ text: systemText }] });
+  }
 
   const params: any = { contents };
   const generationConfig: any = {};
   if (opts.temperature != null) generationConfig.temperature = opts.temperature;
   if (opts.max_output_tokens != null) generationConfig.maxOutputTokens = opts.max_output_tokens;
+  // Honor OpenAI-style JSON mode so JSON.parse on the result succeeds.
+  // responseMimeType is only supported on the v1beta API; sending it on v1
+  // returns a 400 "Unknown name responseMimeType". The stripCodeFences()
+  // safety net handles JSON extraction when this can't be set.
+  if (opts.response_format?.type === "json_object" && apiVersion !== "v1") {
+    generationConfig.responseMimeType = "application/json";
+  }
   if (Object.keys(generationConfig).length > 0) params.generationConfig = generationConfig;
 
   try {
@@ -60,6 +94,9 @@ async function geminiCreate(opts: any) {
       }
     }
 
+    // Safety net: strip markdown code fences if the model wrapped JSON output.
+    text = stripCodeFences(text);
+
     return { choices: [{ message: { content: text } }] };
   } catch (err: any) {
     // Surface helpful message for model/version mismatches
@@ -69,6 +106,20 @@ async function geminiCreate(opts: any) {
     }
     throw err;
   }
+}
+
+function stripCodeFences(text: string): string {
+  if (!text) {
+    return text;
+  }
+  const trimmed = text.trim();
+  // Remove a leading ```json / ``` fence and a trailing ``` fence if present.
+  const fenceMatch = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  if (fenceMatch) {
+    return fenceMatch[1].trim();
+  }
+
+  return trimmed;
 }
 
 function createOpenAIClient(apiKey: string) {

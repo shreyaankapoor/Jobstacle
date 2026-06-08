@@ -31,6 +31,7 @@ import { useRouter } from "next/navigation";
 import React, { useState, useEffect, use } from "react";
 import { ChromePicker } from "react-color";
 import { toast } from "sonner";
+import axios from "axios";
 
 interface Props {
   params: Promise<{
@@ -120,6 +121,32 @@ function InterviewHome({ params, searchParams }: Props) {
         const response = await ResponseService.getAllResponses(resolvedParams.interviewId);
         setResponses(response);
         setLoading(true);
+
+        // Ensure analytics are generated for any responses that haven't been
+        // analysed yet, otherwise the summary shows 0 for every score.
+        const unanalysed = response.filter(
+          (r) => !r.is_analysed || !r.analytics,
+        );
+        if (unanalysed.length > 0) {
+          await Promise.all(
+            unanalysed.map(async (r) => {
+              try {
+                await axios.post("/api/get-call", { id: r.call_id });
+              } catch (error) {
+                console.error(
+                  `Failed to analyse response ${r.call_id}:`,
+                  error,
+                );
+              }
+            }),
+          );
+
+          // Refetch so the freshly generated analytics are reflected.
+          const refreshed = await ResponseService.getAllResponses(
+            resolvedParams.interviewId,
+          );
+          setResponses(refreshed);
+        }
       } catch (error) {
         console.error(error);
       } finally {

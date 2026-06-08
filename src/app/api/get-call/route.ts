@@ -15,7 +15,9 @@ export async function POST(req: Request) {
 
   const callDetails: Response = await ResponseService.getResponseByCallId(body.id);
   let callResponse = callDetails.details;
-  if (callDetails.is_analysed) {
+  // Re-analyse if a previous run marked the response as analysed but failed to
+  // persist analytics (which would otherwise show 0 for every score forever).
+  if (callDetails.is_analysed && callDetails.analytics) {
     return NextResponse.json(
       {
         callResponse,
@@ -39,6 +41,32 @@ export async function POST(req: Request) {
   const result = await generateInterviewAnalytics(payload);
 
   const analytics = result.analytics;
+
+  // Only mark the response as analysed when analytics were actually generated.
+  // Otherwise a transient failure would permanently cache empty analytics
+  // (showing 0 for every score) and never be retried.
+  if (!analytics) {
+    logger.error(`Failed to generate analytics for call ${body.id}`);
+
+    // Persist the fetched call details/duration but keep is_analysed false so
+    // the analysis is retried on the next request.
+    await ResponseService.saveResponse(
+      {
+        details: callResponse,
+        duration: duration,
+      },
+      body.id,
+    );
+
+    return NextResponse.json(
+      {
+        callResponse,
+        analytics: null,
+        error: "Failed to generate analytics",
+      },
+      { status: 500 },
+    );
+  }
 
   await ResponseService.saveResponse(
     {

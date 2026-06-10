@@ -11,6 +11,7 @@ import axios from "axios";
 import { ChevronLeft, ChevronRight, Info } from "lucide-react";
 import Image from "next/image";
 import React, { useState, useEffect } from "react";
+import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
 import FileUpload from "../fileUpload";
 
@@ -110,6 +111,20 @@ function DetailsPopup({
       setInterviewData(updatedInterviewData);
     } catch (error) {
       console.error("Error generating questions:", error);
+
+      const responseData = (error as any)?.response?.data;
+      const isRetryable =
+        (error as any)?.response?.status === 503 || responseData?.retryable;
+      toast.error(
+        isRetryable
+          ? responseData?.error || "The AI model is busy. Please try again in a few moments."
+          : "Failed to generate questions. Please try again.",
+        {
+          position: "bottom-right",
+          duration: 4000,
+        }
+      );
+
       setIsClicked(false);
       setLoading(false);
     }
